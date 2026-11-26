@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ja" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101210">
+  <meta name="description" content="体育の授業で使えるタイマー、インターバルタイマー、ストップウォッチ。">
+  <title>体育タイマー | PE Timer</title>
+  <link rel="icon" href="./assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/icons/icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="14" r="7.5"/><path d="M9 2.5h6M12 3v3M17.8 7.8l1.7-1.7M12 14l3-3.5"/></symbol>
+    <symbol id="i-interval" viewBox="0 0 24 24"><path d="M4 8h13a3 3 0 0 1 3 3v1M4 8l3-3M4 8l3 3M20 16H7a3 3 0 0 1-3-3v-1m16 4-3-3m3 3-3 3"/></symbol>
+    <symbol id="i-watch" viewBox="0 0 24 24"><rect x="5" y="6" width="14" height="12" rx="4"/><path d="m8 6 1-4h6l1 4m-8 12 1 4h6l1-4m-4-8v3h3"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="m10 3-.5 2a7 7 0 0 0-2 1.2l-2-.6-2 3.4L5 10.5a7 7 0 0 0 0 3L3.5 15l2 3.4 2-.6a7 7 0 0 0 2 1.2l.5 2h4l.5-2a7 7 0 0 0 2-1.2l2 .6 2-3.4-1.5-1.5a7 7 0 0 0 0-3L20.5 9l-2-3.4-2 .6a7 7 0 0 0-2-1.2L14 3z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5M9 20v-5H4m16 0h-5v5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V5m6 6-6-6-6 6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5v14m7-14v14" stroke-width="3.5"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6M4.6 10a8 8 0 1 1 .5 6"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4.5 4.5 0 0 1 0 6m3-9a8.5 8.5 0 0 1 0 12"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 7h8m4 0h6M3 17h2m4 0h12"/><circle cx="13" cy="7" r="2"/><circle cx="7" cy="17" r="2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 6.5V12l3.5 2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V3m0 1c5-4 9 4 15 0v10c-6 4-10-4-15 0"/></symbol>
+    <symbol id="i-offline" viewBox="0 0 24 24"><path d="M8 18H6a4.3 4.3 0 0 1-.6-8.6 6.7 6.7 0 0 1 12.6-2 5.3 5.3 0 0 1 1 10.4M9 14l3 3 4-5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14a8.5 8.5 0 0 1-10.6-10A8.5 8.5 0 1 0 20.5 14z"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  </svg>
+  <header class="topbar">
+    <div class="shell header-row">
+      <div class="brand"><span class="brand-mark"><svg class="icon"><use href="#i-timer"/></svg></span><div><h1>体育タイマー</h1><span lang="en">PE TIMER</span></div></div>
+      <nav class="tools" aria-label="アプリの操作">
+        <button id="favorite-open" class="tool" aria-label="お気に入り"><svg class="icon"><use href="#i-bookmark"/></svg><span>お気に入り</span></button>
+        <button id="settings-open" class="tool" aria-label="設定"><svg class="icon"><use href="#i-settings"/></svg><span>設定</span></button>
+      </nav>
+    </div>
+  </header>
+  <main class="shell main">
+    <nav class="mode-tabs" aria-label="タイマーの種類">
+      <button data-mode="timer" aria-pressed="true"><svg class="icon"><use href="#i-timer"/></svg>通常タイマー</button>
+      <button data-mode="interval" aria-pressed="false"><svg class="icon"><use href="#i-interval"/></svg>インターバル</button>
+      <button data-mode="stopwatch" aria-pressed="false"><svg class="icon"><use href="#i-watch"/></svg>ストップウォッチ</button>
+    </nav>
+    <section class="clock-panel" id="stage" aria-label="時計">
+      <div class="clock-top">
+        <span id="state-label" class="state-tag" role="status">待機中</span>
+        <button id="fullscreen" class="panel-tool"><svg class="icon"><use href="#i-expand"/></svg><span>全画面</span></button>
+      </div>
+      <div class="clock-face">
+        <div id="clock-caption" class="clock-caption"><svg class="icon"><use href="#i-down"/></svg><span>カウントダウン</span></div>
+        <div id="clock" class="clock" role="timer" aria-live="off" aria-label="3分0秒"><span id="clock-min">03</span><span class="colon" aria-hidden="true"></span><span id="clock-sec">00</span></div>
+        <div id="interval-readout" class="interval-readout" hidden></div>
+      </div>
+      <div class="progress-wrap" id="progress-wrap" aria-hidden="true"><div id="progress-fill"></div></div>
+      <div class="controls">
+        <button class="action primary" id="start"><svg class="icon"><use href="#i-play"/></svg>スタート</button>
+        <button class="action primary" id="pause" hidden><svg class="icon"><use href="#i-pause"/></svg>一時停止</button>
+        <button class="action primary" id="resume" hidden><svg class="icon"><use href="#i-play"/></svg>再開</button>
+        <button class="action primary" id="repeat" hidden><svg class="icon"><use href="#i-reset"/></svg>同じ設定でもう一度</button>
+        <button class="action secondary" id="lap" hidden><svg class="icon"><use href="#i-flag"/></svg>ラップ</button>
+        <button class="action secondary" id="stop" hidden><svg class="icon"><use href="#i-stop"/></svg>停止</button>
+        <button class="action secondary" id="reset" disabled><svg class="icon"><use href="#i-reset"/></svg>リセット</button>
+        <button class="action secondary" id="change-time" hidden>時間を変更</button>
+        <button class="action secondary" id="go-home" hidden>ホームに戻る</button>
+      </div>
+      <p id="session-note" class="session-note" role="status" hidden></p>
+      <p id="wake-state" class="wake-state" hidden></p>
+    </section>
+    <div id="message" class="notice" role="status" hidden><span id="message-text"></span><button id="silent-recover" class="small-btn" hidden>無音で使う</button><button id="audio-retry" class="small-btn" hidden>音声を再読込</button></div>
+    <div class="setup-grid" id="setup-grid">
+      <section class="card" id="time-card">
+        <div class="card-heading"><svg class="icon"><use href="#i-clock"/></svg><h2 id="setup-title">時間設定</h2></div>
+        <div id="timer-setup">
+          <div class="featured-presets" aria-label="時間走のプリセット">
+            <button class="preset featured" data-duration="180" aria-pressed="true"><b>3</b> 分</button>
+            <button class="preset featured" data-duration="240" aria-pressed="false"><b>4</b> 分</button>
+            <button class="preset featured" data-duration="300" aria-pressed="false"><b>5</b> 分</button>
+          </div>
+          <div class="other-presets" aria-label="その他の時間">
+            <button class="preset" data-duration="30">30秒</button><button class="preset" data-duration="60">1分</button><button class="preset" data-duration="120">2分</button><button class="preset" data-duration="600">10分</button>
+            <button class="preset" id="custom-time" aria-pressed="false">自由設定</button>
+          </div>
+          <form class="custom-time" id="custom-form" hidden>
+            <label><input id="custom-min" type="number" min="0" max="999" required inputmode="numeric" value="3"> 分</label>
+            <label><input id="custom-sec" type="number" min="0" max="59" required inputmode="numeric" value="0"> 秒</label>
+            <button class="small-btn" type="submit">適用</button>
+          </form>
+        </div>
+        <div id="interval-setup" class="interval-setup" hidden>
+          <label class="number-field">運動時間<span><input id="work-sec" type="number" min="1" max="59999" required inputmode="numeric">秒</span></label>
+          <label class="number-field">休憩・交代時間<span><input id="rest-sec" type="number" min="0" max="59999" required inputmode="numeric">秒</span></label>
+          <label class="number-field">セット数<span><input id="set-count" type="number" min="1" max="99" required inputmode="numeric">回</span></label>
+          <label class="number-field">開始前の準備<span><input id="prep-sec" type="number" min="0" max="59999" required inputmode="numeric">秒</span></label>
+          <label class="field select-field">セット間の表示<select id="rest-kind"><option value="rest">休憩中</option><option value="change">交代中</option></select></label>
+        </div>
+        <div id="lap-panel" hidden><p id="lap-empty" class="muted">計時中に「ラップ」を押すと記録できます。</p><ol id="lap-list"></ol></div>
+      </section>
+      <section class="card sound-card" aria-label="音声設定">
+        <div class="card-heading"><svg class="icon"><use href="#i-sound"/></svg><h2>音声設定</h2><span id="audio-state" class="audio-state" role="status">準備中</span></div>
+        <label class="select-wrap"><span class="sr-only">音声モード</span><select id="sound-select"><option value="full">フルアナウンス</option><option value="simple">シンプル（ブザーのみ）</option><option value="silent">無音</option><option value="custom">カスタム</option></select><svg class="icon"><use href="#i-chevron"/></svg></label>
+        <div class="volume-row"><label for="volume">音量</label><input type="range" min="0" max="100" id="volume"><output id="volume-value" for="volume">80%</output><button id="sound-test" class="test-btn" aria-label="音量のテスト再生" title="音量のテスト再生"><svg class="icon"><use href="#i-play"/></svg>テスト</button></div>
+        <div id="custom-cues" class="cue-list" hidden>
+          <label><input type="checkbox" data-cue="intro">開始アナウンス</label><label><input type="checkbox" data-cue="start">開始ブザー</label>
+          <label><input type="checkbox" data-cue="minutes">1分ごとのアナウンス（残り1〜4分）</label><label><input type="checkbox" data-cue="ten">終了10秒前の合図</label><label><input type="checkbox" data-cue="end">終了ブザー</label>
+        </div>
+      </section>
+    </div>
+    <footer class="foot"><svg class="icon"><use href="#i-offline"/></svg><span data-offline-status aria-live="polite">オフライン準備中</span></footer>
+  </main>
+  <dialog id="settings-dialog" aria-labelledby="setting-title">
+    <div class="dialog-head"><h2 id="setting-title">設定</h2><button class="icon-button" data-close aria-label="設定を閉じる"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="dialog-body">
+      <label class="field">表示方向<select id="direction"><option value="down">カウントダウン</option><option value="up">カウントアップ</option></select></label>
+      <label class="field">画面テーマ<select id="theme"><option value="dark">ダーク</option><option value="light">ライト</option></select></label>
+      <label class="field">プログレスバーを表示<input type="checkbox" id="show-progress" class="switch"></label>
+      <details id="diagnostic-panel"><summary>計時診断</summary><p class="muted">内部時計と音声の予約を記録します。スピーカーの発音時刻や、OSによるすべての中断は確認できません。</p><pre id="diagnostic-log"></pre><button id="diagnostic-save" class="small-btn">診断結果をJSONで保存</button></details>
+    </div>
+  </dialog>
+  <dialog id="favorite-dialog" aria-labelledby="favorite-title">
+    <div class="dialog-head"><h2 id="favorite-title">お気に入り</h2><button class="icon-button" data-close aria-label="お気に入りを閉じる"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="dialog-body"><form id="favorite-form"><label for="favorite-name">現在の設定を保存</label><div class="input-group"><input id="favorite-name" autocomplete="off" maxlength="60" required placeholder="例：時間走3分"><button class="small-btn" type="submit">保存</button></div></form><ul id="favorite-list"></ul><p id="favorite-empty" class="muted">保存した設定はここから呼び出せます。</p><p id="favorite-note" role="status"></p></div>
+  </dialog>
+  <noscript>タイマーを使用するには、ブラウザのJavaScriptを有効にしてください。</noscript>
+  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/offline.js"></script>
+</body>
+</html>

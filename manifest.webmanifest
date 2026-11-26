@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "体育タイマー · PE Timer",
+  "short_name": "体育タイマー",
+  "description": "時間走、インターバル、ストップウォッチを授業で使える体育タイマー",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101212",
+  "theme_color": "#101212",
+  "icons": [
+    {"src": "./assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "./assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

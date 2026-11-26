@@ -1,0 +1,121 @@
+{
+  "clips": {
+    "startIntro": {
+      "file": "startIntro.wav",
+      "label": "スタートします",
+      "sourceMinutes": 3,
+      "sourceStartFrame": 96020,
+      "frames": 63326,
+      "sampleRate": 48000,
+      "duration": 1.3192916666666668
+    },
+    "ready": {
+      "file": "ready.wav",
+      "label": "ヨーイ",
+      "sourceMinutes": 3,
+      "sourceStartFrame": 255423,
+      "frames": 33693,
+      "sampleRate": 48000,
+      "duration": 0.7019375
+    },
+    "start": {
+      "file": "start.wav",
+      "label": "開始ブザー",
+      "sourceMinutes": 3,
+      "sourceStartFrame": 312968,
+      "frames": 95968,
+      "sampleRate": 48000,
+      "duration": 1.9993333333333334
+    },
+    "remainingSec150": {
+      "file": "remainingSec150.wav",
+      "label": "あと2分30秒です",
+      "sourceMinutes": 3,
+      "sourceStartFrame": 1753031,
+      "frames": 91663,
+      "sampleRate": 48000,
+      "duration": 1.9096458333333333
+    },
+    "remaining2": {
+      "file": "remaining2.wav",
+      "label": "あと2分です",
+      "sourceMinutes": 3,
+      "sourceStartFrame": 3193312,
+      "frames": 52474,
+      "sampleRate": 48000,
+      "duration": 1.0932083333333333
+    },
+    "remainingSec90": {
+      "file": "remainingSec90.wav",
+      "label": "あと1分30秒です",
+      "sourceMinutes": 3,
+      "sourceStartFrame": 4633230,
+      "frames": 92880,
+      "sampleRate": 48000,
+      "duration": 1.935
+    },
+    "remaining1": {
+      "file": "remaining1.wav",
+      "label": "あと1分です",
+      "sourceMinutes": 3,
+      "sourceStartFrame": 6073262,
+      "frames": 56095,
+      "sampleRate": 48000,
+      "duration": 1.1686458333333334
+    },
+    "remainingSec30": {
+      "file": "remainingSec30.wav",
+      "label": "あと30秒です",
+      "sourceMinutes": 3,
+      "sourceStartFrame": 7513231,
+      "frames": 70062,
+      "sampleRate": 48000,
+      "duration": 1.459625
+    },
+    "ten": {
+      "file": "ten.wav",
+      "label": "10秒前からのカウントダウン",
+      "sourceMinutes": 3,
+      "sourceStartFrame": 8473367,
+      "frames": 452697,
+      "sampleRate": 48000,
+      "duration": 9.4311875
+    },
+    "end": {
+      "file": "end.wav",
+      "label": "終了ブザー",
+      "sourceMinutes": 3,
+      "sourceStartFrame": 8952968,
+      "frames": 95968,
+      "sampleRate": 48000,
+      "duration": 1.9993333333333334
+    },
+    "afterEnd": {
+      "file": "afterEnd.wav",
+      "label": "先生の指示があるまでゆっくり歩きましょう",
+      "sourceMinutes": 3,
+      "sourceStartFrame": 9068194,
+      "frames": 159239,
+      "sampleRate": 48000,
+      "duration": 3.3174791666666668
+    },
+    "remaining4": {
+      "file": "remaining4.wav",
+      "label": "あと4分です",
+      "sourceMinutes": 5,
+      "sourceStartFrame": 3193071,
+      "frames": 57691,
+      "sampleRate": 48000,
+      "duration": 1.2018958333333334
+    },
+    "remaining3": {
+      "file": "remaining3.wav",
+      "label": "あと3分です",
+      "sourceMinutes": 5,
+      "sourceStartFrame": 6073113,
+      "frames": 58244,
+      "sampleRate": 48000,
+      "duration": 1.2134166666666666
+    }
+  }
+}
