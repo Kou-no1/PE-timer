@@ -333,3 +333,19 @@ summary {cursor:pointer; font-size:.9rem; padding:12px 0}
   :is(:fullscreen,.full-view) .activity-index,:is(:fullscreen,.full-view) .activity-next {font-size:.8rem}
   :is(:fullscreen,.full-view) .activity-readout {gap:2px;margin-top:4px}
 }
+
+/* Optional rope presets and opt-in meet records. */
+.rope-choices button {text-align:left; min-height:60px}
+.rope-choices strong,.rope-choices small {display:block;line-height:1.4}
+.rope-choices small {color:var(--muted);font-size:.76rem;font-weight:400;margin-top:3px}
+.record-toggle {width:100%;text-align:center}
+.record-toggle[aria-pressed="true"] {border-color:var(--accent);color:var(--accent);background:var(--selected)}
+.record-head {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.record-head strong {font-size:.92rem}
+#record-list {list-style:none;padding:0;margin:8px 0;max-height:18rem;overflow:auto}
+#record-list li {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--fine);font-variant-numeric:tabular-nums}
+#record-list li small {color:var(--warn);text-align:right;overflow-wrap:anywhere}
+.record-actions {display:flex;flex-wrap:wrap;gap:8px}
+.record-actions button {flex:1 1 120px;min-height:48px}
+#record-clear {border-style:dashed}
+#record-save {border-color:var(--accent)}

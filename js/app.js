@@ -1,6 +1,7 @@
 import { Engine } from './engine.js';
-import { preferences, favorites, savePreferences, saveFavorites, validConfig } from './storage.js';
+import { preferences, favorites, savePreferences, saveFavorites, validConfig, meetRecords, saveMeetRecords } from './storage.js';
 import { lessonPlans, validLesson, intervalActivity } from './activities.js';
+import { ropePresets, recordLimit, recordFromSnapshot, recordTime, recordCsv } from './meet.js';
 
 const byId = id => document.getElementById(id);
 const all = selector => [...document.querySelectorAll(selector)];
@@ -8,6 +9,9 @@ const prefs = preferences();
 let entries = favorites();
 let config = prefs.config;
 let customOpen = false;
+let recordMode = false;
+let records = meetRecords();
+let recordSaved = false;
 let lesson = null; // Temporary lesson state; never replace the user's normal timer duration.
 const lessonDraftKey = 'pe-timer.lesson-draft.v1';
 let latest;
@@ -35,7 +39,7 @@ const time = seconds => Math.floor(seconds / 60).toString().padStart(2, '0') + '
 const timeName = seconds => [Math.floor(seconds / 60) ? Math.floor(seconds / 60) + '分' : '', seconds % 60 ? (seconds % 60) + '秒' : ''].join('') || '0秒';
 
 function persist() {
-  prefs.config = lesson ? { ...config, durationSec:lesson.previousDuration } : config;
+  prefs.config = lesson ? { ...config, durationSec:lesson.previousDuration, ropePreset:lesson.previousRope } : config;
   if (!savePreferences(prefs)) storageNotice = 'この端末では設定を保存できません。現在の画面ではそのまま使えます。';
 }
 
@@ -47,7 +51,8 @@ function applyTheme() {
 function syncForm() {
   applyTheme();
   all('[data-mode]').forEach(b => pressed(b, b.dataset.mode === config.mode));
-  all('[data-duration]').forEach(b => pressed(b, !prefs.custom && Number(b.dataset.duration) === config.durationSec));
+  all('[data-duration]').forEach(b => pressed(b, !config.ropePreset && !prefs.custom && Number(b.dataset.duration) === config.durationSec));
+  all('[data-rope]').forEach(b => pressed(b,b.dataset.rope === config.ropePreset));
   pressed(byId('custom-time'), prefs.custom || customOpen);
   byId('custom-time').setAttribute('aria-expanded', String(customOpen));
   show('custom-form', customOpen);
@@ -68,6 +73,8 @@ function syncForm() {
   show('timer-setup', config.mode === 'timer' && !lesson);
   show('quick-timer', config.mode === 'timer' && !lesson);
   show('lesson-tools', config.mode === 'timer' && !lesson);
+  show('rope-tools', config.mode === 'timer' && !lesson);
+  if (config.ropePreset && !lesson) setText(byId('start-label'), ropePresets[config.ropePreset].name + ' ' + timeName(config.durationSec) + 'を始める');
   byId('activity-names').value = config.activityNames.join('\n');
   if (lesson) setText(byId('start-label'), lesson.steps[lesson.index].name + 'を始める（' + timeName(config.durationSec) + '）');
   show('interval-setup', config.mode === 'interval');
@@ -81,6 +88,7 @@ function syncForm() {
 function updateConfig(patch) {
   if (latest?.locked) return;
   config = validConfig({ ...config, ...patch });
+  if (config.mode !== 'stopwatch') recordMode = false;
   syncForm();
   persist();
   lastView = '';
@@ -91,15 +99,15 @@ function activateLesson(title, steps) {
   if (latest?.locked || lesson || config.mode !== 'timer') return;
   const validated = validLesson(steps);
   if (!validated) return;
-  lesson = { title, steps:validated, index:0, previousDuration:config.durationSec };
+  lesson = { title, steps:validated, index:0, previousDuration:config.durationSec, previousRope:config.ropePreset };
   customOpen = false;
-  updateConfig({ durationSec:validated[0].seconds });
+  updateConfig({ durationSec:validated[0].seconds, ropePreset:'' });
   stage.scrollIntoView({block:'nearest'});
   if (!byId('start').disabled) byId('start').focus();
 }
 function clearLesson() {
   if (!lesson) return;
-  config = validConfig({ ...config, durationSec:lesson.previousDuration });
+  config = validConfig({ ...config, durationSec:lesson.previousDuration, ropePreset:lesson.previousRope });
   lesson = null;
   lastView = '';
 }
@@ -114,7 +122,8 @@ function advanceLesson() {
 }
 function renderActivity(s) {
   const namedInterval = config.mode === 'interval' && config.activityNames.some(Boolean);
-  show('activity-readout', Boolean(lesson) || namedInterval);
+  const rope = !lesson && config.mode === 'timer' && ropePresets[config.ropePreset];
+  show('activity-readout', Boolean(lesson) || namedInterval || Boolean(rope));
   if (lesson) {
     const {steps,index,title} = lesson;
     const current = steps[index];
@@ -127,7 +136,41 @@ function renderActivity(s) {
     setText(byId('activity-index'), 'サーキット · ' + s.set + ' / ' + s.sets);
     setText(byId('activity-current'), info.current);
     setText(byId('activity-next'), info.next ? '次の活動：' + info.next : '最後の活動');
+  } else if (rope) {
+    setText(byId('activity-index'),'なわとび');
+    setText(byId('activity-current'),rope.name+' '+timeName(rope.seconds));
+    setText(byId('activity-next'),'');
   }
+}
+function renderMeetControls(s) {
+  const watch = config.mode === 'stopwatch';
+  const canSave = watch && recordMode && s.mode === 'stopwatch' && s.state === 'finished' && !s.locked;
+  show('record-save',canSave);
+  const saveButton = byId('record-save');
+  saveButton.disabled = recordSaved || records.length >= recordLimit;
+  setText(saveButton, recordSaved ? '記録を保存済み' : records.length >= recordLimit ? '保存上限に達しました' : 'この記録を保存');
+  const toggle = byId('record-toggle');
+  pressed(toggle,recordMode);
+  toggle.disabled = s.locked;
+  setText(toggle,recordMode ? '記録会モード：オン（押すとオフ）' : '記録会モードをオンにする');
+  byId('record-export').disabled = !records.length || s.locked;
+  byId('record-clear').disabled = !records.length || s.locked;
+}
+function drawMeetRecords() {
+  const list = byId('record-list');
+  const fragment = document.createDocumentFragment();
+  records.forEach((record,i) => {
+    const row = document.createElement('li');
+    const number = document.createElement('span'), elapsed = document.createElement('strong'), note = document.createElement('small');
+    number.textContent = '記録 ' + (i+1);
+    elapsed.textContent = recordTime(record.elapsedMs);
+    note.textContent = record.paused ? '一時停止あり' : '';
+    row.append(number,elapsed,note); fragment.append(row);
+  });
+  list.replaceChildren(fragment);
+  show('record-empty', !records.length);
+  setText(byId('record-count'), '保存済み ' + records.length + '件');
+  if (latest) renderMeetControls(latest);
 }
 function updateLaps(laps) {
   if (laps === lastLapList) return;
@@ -169,6 +212,7 @@ function render(snapshot) {
   }
   if (watch) updateLaps(s.laps);
   renderActivity(s);
+  renderMeetControls(s);
   const view = [lesson?.index,lesson?.title,s.state,s.mode,s.phase,s.locked,s.error,s.audioStatus,s.wakeStatus,s.pausedBefore,s.warnings.join(' '),config.sound,config.direction,prefs.progress,storageNotice].join('|');
   if (lastView === view) return;
   lastView = view;
@@ -212,7 +256,7 @@ function render(snapshot) {
   byId('favorite-open').disabled = s.locked || Boolean(lesson);
   all('[data-choice="direction"]').forEach(button => { button.disabled = s.locked || watch; });
   byId('sound-test').disabled = s.locked || s.state === 'loading' || config.sound === 'silent';
-  const lockSelectors = '[data-mode],[data-duration],[data-template],#custom-time,#custom-form button,#custom-form input,#interval-setup input,[data-choice="restKind"],[data-choice="sound"],[data-cue],[data-lesson],#lesson-form input,#lesson-form button,#activity-names';
+  const lockSelectors = '[data-mode],[data-duration],[data-template],[data-rope],#custom-time,#custom-form button,#custom-form input,#interval-setup input,[data-choice="restKind"],[data-choice="sound"],[data-cue],[data-lesson],#lesson-form input,#lesson-form button,#activity-names';
   all(lockSelectors).forEach(input => { input.disabled = s.locked; });
   const notes = [...s.warnings];
   if (s.pausedBefore && complete) notes.push('一時停止を含む計測です。');
@@ -235,9 +279,18 @@ all('[data-mode]').forEach(button => button.addEventListener('click', () => {
   updateConfig({ mode: button.dataset.mode });
 }));
 all('[data-duration]').forEach(button => button.addEventListener('click', () => {
+  if (latest?.locked) return;
   customOpen = false;
   prefs.custom = false;
-  updateConfig({ durationSec: Number(button.dataset.duration) });
+  updateConfig({ durationSec: Number(button.dataset.duration), ropePreset:'' });
+}));
+all('[data-rope]').forEach(button => button.addEventListener('click', () => {
+  if (latest?.locked || lesson || config.mode !== 'timer') return;
+  const preset = ropePresets[button.dataset.rope];
+  if (!preset) return;
+  customOpen = false; prefs.custom = false;
+  updateConfig({ durationSec:preset.seconds, ropePreset:button.dataset.rope });
+  stage.scrollIntoView({block:'nearest'});
 }));
 all('[data-lesson]').forEach(button => button.addEventListener('click', () => {
   const plan = lessonPlans[button.dataset.lesson];
@@ -291,7 +344,7 @@ byId('custom-form').addEventListener('submit', event => {
   }
   prefs.custom = true;
   customOpen = false;
-  updateConfig({ durationSec });
+  updateConfig({ durationSec, ropePreset:'' });
   byId('custom-time').focus();
 });
 for (const [id, key] of Object.entries(intervalFields)) {
@@ -344,10 +397,11 @@ function start() {
     }
     prefs.custom = true;
     customOpen = false;
-    config = validConfig({ ...config, durationSec:duration });
+    config = validConfig({ ...config, durationSec:duration, ropePreset:'' });
     persist();
     syncForm();
   }
+  recordSaved = false;
   engine.start(config);
 }
 byId('start').addEventListener('click', start);
@@ -359,6 +413,42 @@ byId('lap').addEventListener('click', () => engine.lap());
 byId('reset').addEventListener('click', () => {
   if (latest?.state !== 'paused' || !window.confirm('現在の計測記録をリセットしますか？')) return;
   engine.reset(); engine.prepare(config);
+});
+byId('record-toggle').addEventListener('click', () => {
+  if (latest?.locked || config.mode !== 'stopwatch') return;
+  recordMode = !recordMode;
+  setText(byId('record-note'),recordMode ? '計測を終了したら保存ボタンを押してください。' : '通常のストップウォッチに戻りました。');
+  if (latest) renderMeetControls(latest);
+});
+byId('record-save').addEventListener('click', () => {
+  if (!recordMode || recordSaved || records.length >= recordLimit || config.mode !== 'stopwatch') return;
+  const id = globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+  const record = recordFromSnapshot(latest,id,new Date().toISOString());
+  if (!record) return;
+  const next = [...records,record];
+  if (!saveMeetRecords(next)) {
+    setText(byId('record-note'),'この端末では記録を保存できません。もう一度お試しください。');
+    return;
+  }
+  records = next; recordSaved = true;
+  setText(byId('record-note'),'記録 ' + records.length + ' を保存しました。');
+  drawMeetRecords();
+});
+byId('record-export').addEventListener('click', () => {
+  if (latest?.locked || !records.length) return;
+  const url = URL.createObjectURL(new Blob([recordCsv(records)],{type:'text/csv;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href=url; link.download='pe-timer-meet.csv'; document.body.append(link); link.click(); link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+});
+byId('record-clear').addEventListener('click', () => {
+  if (latest?.locked || !records.length || !window.confirm('保存した記録をすべて削除しますか？必要なら先にCSV保存してください。')) return;
+  if (!saveMeetRecords([])) {
+    setText(byId('record-note'),'記録を削除できませんでした。'); return;
+  }
+  records=[]; // Keep the current result's saved flag to prevent accidental duplicate saves.
+  setText(byId('record-note'),'保存した記録を削除しました。');
+  drawMeetRecords();
 });
 byId('lap-export').addEventListener('click', () => {
   if (latest?.locked || !latest?.laps?.length) return;
@@ -529,5 +619,6 @@ byId('favorite-form').addEventListener('submit', event => {
   }
 });
 
+drawMeetRecords();
 syncForm();
 engine.prepare(config);

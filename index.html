@@ -93,6 +93,7 @@
         <button class="action primary" id="resume" hidden><svg class="icon"><use href="#i-play"/></svg>再開</button>
         <button class="action primary" id="lesson-next" hidden><svg class="icon"><use href="#i-play"/></svg><span id="lesson-next-label">次の活動を始める</span></button>
         <button class="action primary" id="repeat" hidden><svg class="icon"><use href="#i-reset"/></svg>同じ設定でもう一度</button>
+        <button type="button" class="action secondary" id="record-save" hidden>この記録を保存</button>
         <button class="action secondary" id="lap" hidden><svg class="icon"><use href="#i-flag"/></svg>ラップ</button>
         <button class="action secondary" id="stop" hidden><svg class="icon"><use href="#i-stop"/></svg>計測を終了</button>
         <button class="action secondary" id="reset" disabled><svg class="icon"><use href="#i-reset"/></svg>リセット</button>
@@ -119,6 +120,16 @@
             <button class="small-btn" type="submit">適用</button>
           </form>
         </div>
+        <details id="rope-tools" class="optional-tools">
+          <summary><strong>なわとびの時間を選ぶ</strong><span>短縄・長縄</span></summary>
+          <p class="muted">時間を選ぶだけで準備完了。回数は数えず、時間を計ります。</p>
+          <div class="choice-grid rope-choices" role="group" aria-label="なわとびの計測時間">
+            <button type="button" data-rope="short30" aria-pressed="false"><strong>短縄 30秒</strong><small>短時間のチャレンジ</small></button>
+            <button type="button" data-rope="short60" aria-pressed="false"><strong>短縄 1分</strong><small>回数チャレンジ</small></button>
+            <button type="button" data-rope="long180" aria-pressed="false"><strong>長縄 3分</strong><small>みんなで挑戦</small></button>
+            <button type="button" data-rope="long300" aria-pressed="false"><strong>長縄 5分</strong><small>チーム練習</small></button>
+          </div>
+        </details>
         <details id="lesson-tools" class="optional-tools">
           <summary><strong>授業の流れで計る</strong><span>必要なときだけ使う</span></summary>
           <p class="muted">活動が終わったら、先生が「次の活動を始める」を押します。自動では始まりません。</p>
@@ -161,7 +172,18 @@
             <textarea id="activity-names" rows="4" maxlength="2475" placeholder="例：もも上げ&#10;ジャンプ&#10;なわとび"></textarea>
           </details>
         </div>
-        <div id="lap-panel" hidden><p id="lap-empty" class="muted">計時中に「ラップ」を押すと記録できます。</p><ol id="lap-list"></ol><button type="button" id="lap-export" class="small-btn lap-export" hidden>ラップ記録をCSV保存</button></div>
+        <div id="lap-panel" hidden><p id="lap-empty" class="muted">計時中に「ラップ」を押すと記録できます。</p><ol id="lap-list"></ol><button type="button" id="lap-export" class="small-btn lap-export" hidden>ラップ記録をCSV保存</button>
+          <details id="record-tools" class="optional-tools">
+            <summary><strong>記録会で使う</strong><span>複数回の計測</span></summary>
+            <p class="muted">オンにして計測を終了すると、保存ボタンが表示されます。保存したタイムは番号で管理します。計測中断は保存対象外です。</p>
+            <button type="button" id="record-toggle" class="small-btn record-toggle" aria-pressed="false">記録会モードをオンにする</button>
+            <p id="record-note" role="status" class="muted"></p>
+            <div class="record-head"><strong id="record-count">保存済み 0件</strong><span class="muted">最大200件・この端末内</span></div>
+            <p id="record-empty" class="muted">保存した記録がここに並びます。</p>
+            <ol id="record-list" aria-label="保存した記録"></ol>
+            <div class="record-actions"><button type="button" class="small-btn" id="record-export" disabled>記録をCSV保存</button><button type="button" class="small-btn" id="record-clear" disabled>全記録を削除</button></div>
+          </details>
+        </div>
       </section>
       <section class="card sound-card" aria-label="音声設定">
         <div class="card-heading"><svg class="icon"><use href="#i-sound"/></svg><h2>音声設定</h2><span id="audio-state" class="audio-state" role="status">準備中</span></div>

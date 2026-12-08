@@ -1,11 +1,13 @@
 import { cleanNames } from './activities.js';
+import { validRope, cleanRecords } from './meet.js';
 
 const preferencesKey = 'pe-timer.preferences.v1';
 const favoritesKey = 'pe-timer.favorites.v1';
+const meetKey = 'pe-timer.meet.v1';
 
 export const defaultConfig = {
   mode: 'timer', durationSec: 180, workSec: 30, restSec: 15, sets: 3, prepSec: 0,
-  restKind: 'rest', direction: 'down', sound: 'full', volume: 0.8, activityNames: [],
+  restKind: 'rest', direction: 'down', sound: 'full', volume: 0.8, activityNames: [], ropePreset: '',
   cues: { intro: true, start: true, minutes: true, ten: true, end: true },
 };
 
@@ -34,6 +36,7 @@ export function validConfig(raw) {
     sets: inRange(value.sets, 3, 1, 99), prepSec: inRange(value.prepSec, 0, 0, 59999),
     restKind: value.restKind === 'change' ? 'change' : 'rest',
     activityNames: cleanNames(value.activityNames),
+    ropePreset: value.mode === 'timer' ? validRope(value.ropePreset, inRange(value.durationSec, 180, 1, 59999)) : '',
     direction: value.direction === 'up' ? 'up' : 'down',
     sound: ['full', 'simple', 'silent', 'custom'].includes(value.sound) ? value.sound : 'full',
     volume: Number.isFinite(value.volume) ? Math.min(1, Math.max(0, value.volume)) : defaultConfig.volume,
@@ -58,3 +61,6 @@ export function favorites() {
 
 export const savePreferences = settings => save(preferencesKey, settings);
 export const saveFavorites = entries => save(favoritesKey, entries);
+
+export const meetRecords = () => cleanRecords(read(meetKey, []));
+export const saveMeetRecords = entries => save(meetKey, entries);
