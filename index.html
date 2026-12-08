@@ -70,7 +70,7 @@
       </div>
       <div class="clock-face">
         <div id="clock-caption" class="clock-caption"><svg class="icon"><use href="#i-down"/></svg><span>カウントダウン</span></div>
-        <div id="clock" class="clock" role="timer" aria-live="off" aria-label="3分0秒"><span id="clock-min">03</span><span class="colon" aria-hidden="true"></span><span id="clock-sec">00</span></div>
+        <div id="clock" class="clock" role="timer" aria-live="off" aria-label="3分0秒"><span id="clock-min">03</span><span class="colon" aria-hidden="true"></span><span id="clock-sec">00</span><span id="clock-fraction" hidden></span></div>
         <div id="interval-readout" class="interval-readout" hidden></div>
         <div id="activity-readout" class="activity-readout" hidden>
           <span id="activity-index" class="activity-index"></span>
@@ -101,6 +101,7 @@
         <button class="action secondary" id="go-home" hidden>ホームに戻る</button>
         <button class="action secondary" id="lesson-exit" hidden>通常タイマーに戻る</button>
       </div>
+      <p id="record-feedback" class="record-feedback" role="status" hidden></p>
       <p id="session-note" class="session-note" role="status" hidden></p>
       <p id="wake-state" class="wake-state" hidden></p>
     </section>
@@ -194,10 +195,28 @@
           <button type="button" data-choice="sound" data-value="custom" aria-pressed="false"><strong>個別設定</strong><small>鳴らす合図を選ぶ</small></button>
         </div>
         <div class="volume-row"><label for="volume">音量</label><input type="range" min="0" max="100" id="volume"><output id="volume-value" for="volume">80%</output><button id="sound-test" class="test-btn" aria-label="音量のテスト再生" title="音量のテスト再生"><svg class="icon"><use href="#i-play"/></svg>テスト</button></div>
+        <label id="walk-after-field" class="walk-after-field"><input type="checkbox" id="walk-after-run" checked>時間走3・4・5分の終了後に歩く案内</label>
         <div id="custom-cues" class="cue-list" hidden>
+          <p class="setup-hint">よく使う合図</p>
+          <div class="choice-grid cue-presets" role="group" aria-label="合図の組み合わせ">
+            <button type="button" data-cue-preset="endOnly" aria-pressed="false">終了だけ</button>
+            <button type="button" data-cue-preset="startEnd" aria-pressed="false">開始・終了</button>
+            <button type="button" data-cue-preset="lastTen" aria-pressed="false">開始・10秒前・終了</button>
+          </div>
           <label><input type="checkbox" data-cue="intro">開始アナウンス</label><label><input type="checkbox" data-cue="start">開始ブザー</label>
-          <label><input type="checkbox" data-cue="minutes">1分ごとのアナウンス（残り1〜4分）</label><label><input type="checkbox" data-cue="ten">終了10秒前の合図</label><label><input type="checkbox" data-cue="end">終了ブザー</label>
+          <label><input type="checkbox" data-cue="minutes">残り1〜4分の案内</label><label><input type="checkbox" data-cue="short">30秒単位の残り時間案内（収録音声の範囲）</label><label><input type="checkbox" data-cue="ten">終了10秒前の合図</label><label><input type="checkbox" data-cue="end">終了ブザー</label>
         </div>
+        <details class="optional-tools sound-preview">
+          <summary><strong>音声を試聴する</strong><span>任意</span></summary>
+          <div class="choice-grid" role="group" aria-label="音声の試聴">
+            <button type="button" data-preview-cue="start">開始ブザー</button>
+            <button type="button" data-preview-cue="remaining1">残り1分</button>
+            <button type="button" data-preview-cue="ten">10秒カウント</button>
+            <button type="button" data-preview-cue="end">終了ブザー</button>
+            <button type="button" data-preview-cue="afterEnd">終了後の歩く案内</button>
+          </div>
+          <p id="preview-note" class="muted" role="status"></p>
+        </details>
       </section>
     </div>
     <footer class="foot"><svg class="icon"><use href="#i-offline"/></svg><span data-offline-status aria-live="polite">オフライン準備中</span><span class="footer-brand">まなびたね</span></footer>

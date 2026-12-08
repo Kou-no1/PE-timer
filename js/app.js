@@ -12,6 +12,9 @@ let customOpen = false;
 let recordMode = false;
 let records = meetRecords();
 let recordSaved = false;
+let recordFeedback = '';
+let previewRequest = 0;
+const cuePresets = {"endOnly":{"intro":false,"start":false,"minutes":false,"short":false,"ten":false,"end":true},"startEnd":{"intro":false,"start":true,"minutes":false,"short":false,"ten":false,"end":true},"lastTen":{"intro":false,"start":true,"minutes":false,"short":false,"ten":true,"end":true}};
 let lesson = null; // Temporary lesson state; never replace the user's normal timer duration.
 const lessonDraftKey = 'pe-timer.lesson-draft.v1';
 let latest;
@@ -37,6 +40,10 @@ const show = (id, visible) => { byId(id).hidden = !visible; };
 const pressed = (element, isPressed) => element.setAttribute('aria-pressed', String(isPressed));
 const time = seconds => Math.floor(seconds / 60).toString().padStart(2, '0') + ':' + (seconds % 60).toString().padStart(2, '0');
 const timeName = seconds => [Math.floor(seconds / 60) ? Math.floor(seconds / 60) + '分' : '', seconds % 60 ? (seconds % 60) + '秒' : ''].join('') || '0秒';
+
+function runtimeConfig() {
+  return { ...config, walkAfterRun:config.walkAfterRun && !lesson && !config.ropePreset };
+}
 
 function persist() {
   prefs.config = lesson ? { ...config, durationSec:lesson.previousDuration, ropePreset:lesson.previousRope } : config;
@@ -66,6 +73,9 @@ function syncForm() {
   setText(byId('interval-total'), '予定時間 ' + timeName(planned) + '（開始前の準備を含む・最終セット後の休憩なし）');
   setText(byId('start-label'), config.mode === 'timer' ? timeName(config.durationSec) + 'の計時を始める' : config.mode === 'interval' ? config.sets + 'セットの計時を始める' : '経過時間を計り始める');
   all('[data-cue]').forEach(input => { input.checked = config.cues[input.dataset.cue]; });
+  all('[data-cue-preset]').forEach(button => pressed(button,Object.entries(cuePresets[button.dataset.cuePreset]).every(([key,value])=>config.cues[key]===value)));
+  byId('walk-after-run').checked = config.walkAfterRun;
+  show('walk-after-field',config.mode === 'timer' && config.sound === 'full' && !lesson && !config.ropePreset && [180,240,300].includes(config.durationSec));
   byId('volume').value = Math.round(config.volume * 100);
   setText(byId('volume-value'), byId('volume').value + '%');
   byId('show-progress').checked = prefs.progress;
@@ -92,7 +102,7 @@ function updateConfig(patch) {
   syncForm();
   persist();
   lastView = '';
-  engine.prepare(config);
+  engine.prepare(runtimeConfig());
 }
 
 function activateLesson(title, steps) {
@@ -118,7 +128,7 @@ function advanceLesson() {
   syncForm();
   lastView = '';
   // Use the teacher's click to unlock audio and start the next stage.
-  engine.start(config);
+  engine.start(runtimeConfig());
 }
 function renderActivity(s) {
   const namedInterval = config.mode === 'interval' && config.activityNames.some(Boolean);
@@ -146,6 +156,8 @@ function renderMeetControls(s) {
   const watch = config.mode === 'stopwatch';
   const canSave = watch && recordMode && s.mode === 'stopwatch' && s.state === 'finished' && !s.locked;
   show('record-save',canSave);
+  show('record-feedback',canSave && Boolean(recordFeedback));
+  setText(byId('record-feedback'),recordFeedback);
   const saveButton = byId('record-save');
   saveButton.disabled = recordSaved || records.length >= recordLimit;
   setText(saveButton, recordSaved ? '記録を保存済み' : records.length >= recordLimit ? '保存上限に達しました' : 'この記録を保存');
@@ -204,6 +216,19 @@ function render(snapshot) {
     clock.dataset.long = String(minuteText.length > 2);
   }
   const watch = config.mode === 'stopwatch', interval = config.mode === 'interval';
+  const showFraction = watch && ['paused','finished','interrupted'].includes(s.state);
+  show('clock-fraction',showFraction);
+  if (showFraction) {
+    const hundredths = Math.floor(Math.max(0,s.elapsedMs || 0)/10)%100;
+    const digits = String(hundredths).padStart(2,'0');
+    setText(byId('clock-fraction'),'.'+digits);
+    const label = minutes+'分'+seconds%60+'秒'+digits+'（100分の1秒）';
+    if (clock.getAttribute('aria-label') !== label) clock.setAttribute('aria-label',label);
+  } else {
+    const label = minutes+'分'+seconds%60+'秒';
+    if (clock.getAttribute('aria-label') !== label) clock.setAttribute('aria-label',label);
+  }
+  clock.dataset.fraction = String(showFraction);
   const up = watch || (config.direction === 'up' && !(interval && s.phase === 'prep'));
   const progress = up ? s.progress : 1 - s.progress;
   if (prefs.progress && !watch) fill.style.transform = 'scaleX(' + progress.toFixed(4) + ')';
@@ -256,7 +281,8 @@ function render(snapshot) {
   byId('favorite-open').disabled = s.locked || Boolean(lesson);
   all('[data-choice="direction"]').forEach(button => { button.disabled = s.locked || watch; });
   byId('sound-test').disabled = s.locked || s.state === 'loading' || config.sound === 'silent';
-  const lockSelectors = '[data-mode],[data-duration],[data-template],[data-rope],#custom-time,#custom-form button,#custom-form input,#interval-setup input,[data-choice="restKind"],[data-choice="sound"],[data-cue],[data-lesson],#lesson-form input,#lesson-form button,#activity-names';
+  all('[data-preview-cue]').forEach(button => { button.disabled = s.locked || s.state === 'loading' || config.sound === 'silent'; });
+  const lockSelectors = '[data-mode],[data-duration],[data-template],[data-rope],#custom-time,#custom-form button,#custom-form input,#interval-setup input,[data-choice="restKind"],[data-choice="sound"],[data-cue],[data-cue-preset],#walk-after-run,[data-lesson],#lesson-form input,#lesson-form button,#activity-names';
   all(lockSelectors).forEach(input => { input.disabled = s.locked; });
   const notes = [...s.warnings];
   if (s.pausedBefore && complete) notes.push('一時停止を含む計測です。');
@@ -368,6 +394,18 @@ all('[data-choice]').forEach(button => button.addEventListener('click', () => {
 all('[data-template]').forEach(button => button.addEventListener('click', () => {
   updateConfig(intervalTemplates[button.dataset.template]);
 }));
+all('[data-cue-preset]').forEach(button => button.addEventListener('click', () => {
+  if (!latest?.locked && config.sound === 'custom') updateConfig({ cues:{...cuePresets[button.dataset.cuePreset]} });
+}));
+byId('walk-after-run').addEventListener('change',event => updateConfig({walkAfterRun:event.target.checked}));
+all('[data-preview-cue]').forEach(button => button.addEventListener('click', async () => {
+  if (latest?.locked || config.sound === 'silent' || button.disabled) return;
+  const request = ++previewRequest;
+  setText(byId('preview-note'),'音声を準備中…');
+  const ok = await engine.testSound(config.volume,button.dataset.previewCue);
+  if (request !== previewRequest || latest?.locked) return;
+  setText(byId('preview-note'),ok ? '試聴：'+button.textContent : '試聴できませんでした。音声出力を確認してください。');
+}));
 all('[data-cue]').forEach(input => input.addEventListener('change', () => {
   updateConfig({ cues: { ...config.cues, [input.dataset.cue]:input.checked } });
 }));
@@ -378,7 +416,7 @@ byId('volume').addEventListener('input', event => {
   persist();
 });
 byId('silent-recover').addEventListener('click', () => updateConfig({ sound:'silent' }));
-byId('audio-retry').addEventListener('click', () => engine.prepare(config));
+byId('audio-retry').addEventListener('click', () => engine.prepare(runtimeConfig()));
 byId('sound-test').addEventListener('click', () => engine.testSound(config.volume));
 
 function start() {
@@ -402,7 +440,10 @@ function start() {
     syncForm();
   }
   recordSaved = false;
-  engine.start(config);
+  recordFeedback = '';
+  previewRequest++;
+  setText(byId('preview-note'),'');
+  engine.start(runtimeConfig());
 }
 byId('start').addEventListener('click', start);
 byId('repeat').addEventListener('click', start);
@@ -412,7 +453,7 @@ byId('stop').addEventListener('click', () => engine.stop());
 byId('lap').addEventListener('click', () => engine.lap());
 byId('reset').addEventListener('click', () => {
   if (latest?.state !== 'paused' || !window.confirm('現在の計測記録をリセットしますか？')) return;
-  engine.reset(); engine.prepare(config);
+  engine.reset(); engine.prepare(runtimeConfig());
 });
 byId('record-toggle').addEventListener('click', () => {
   if (latest?.locked || config.mode !== 'stopwatch') return;
@@ -427,11 +468,14 @@ byId('record-save').addEventListener('click', () => {
   if (!record) return;
   const next = [...records,record];
   if (!saveMeetRecords(next)) {
-    setText(byId('record-note'),'この端末では記録を保存できません。もう一度お試しください。');
+    recordFeedback = 'この端末では記録を保存できません。もう一度お試しください。';
+    setText(byId('record-note'),recordFeedback);
+    if (latest) renderMeetControls(latest);
     return;
   }
   records = next; recordSaved = true;
-  setText(byId('record-note'),'記録 ' + records.length + ' を保存しました。');
+  recordFeedback = '記録 ' + records.length + ' を保存しました。';
+  setText(byId('record-note'),recordFeedback);
   drawMeetRecords();
 });
 byId('record-export').addEventListener('click', () => {
@@ -447,6 +491,7 @@ byId('record-clear').addEventListener('click', () => {
     setText(byId('record-note'),'記録を削除できませんでした。'); return;
   }
   records=[]; // Keep the current result's saved flag to prevent accidental duplicate saves.
+  recordFeedback = '保存した記録を削除しました。';
   setText(byId('record-note'),'保存した記録を削除しました。');
   drawMeetRecords();
 });
@@ -491,7 +536,7 @@ document.addEventListener('keydown', event => {
 byId('change-time').addEventListener('click', async () => {
   await exitFull();
   engine.reset();
-  engine.prepare(config);
+  engine.prepare(runtimeConfig());
   const target = config.mode === 'interval' ? byId('work-sec') : byId('custom-time');
   target.focus();
   byId('time-card').scrollIntoView({ block:'nearest' });
@@ -621,4 +666,4 @@ byId('favorite-form').addEventListener('submit', event => {
 
 drawMeetRecords();
 syncForm();
-engine.prepare(config);
+engine.prepare(runtimeConfig());

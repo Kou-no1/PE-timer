@@ -349,3 +349,22 @@ summary {cursor:pointer; font-size:.9rem; padding:12px 0}
 .record-actions button {flex:1 1 120px;min-height:48px}
 #record-clear {border-style:dashed}
 #record-save {border-color:var(--accent)}
+
+/* Optional audio controls and precise stopwatch result (no extra home actions). */
+.walk-after-field {display:flex;align-items:center;gap:8px;font-size:.85rem;line-height:1.5;min-height:48px;margin-top:6px}
+.walk-after-field input {flex:none}
+.cue-presets {grid-template-columns:repeat(2,minmax(0,1fr))}
+.cue-presets button:last-child {grid-column:1/-1}
+.sound-preview .choice-grid button {min-height:48px}
+.sound-preview .choice-grid button:last-child {grid-column:1/-1}
+.record-feedback {margin:.65rem 0 0;color:var(--ink);font-size:.85rem}
+.clock #clock-fraction {align-self:flex-end;min-width:0;font-size:.34em;letter-spacing:0;margin:0 0 .16em .12em}
+.clock[data-fraction="true"] {font-size:clamp(4rem,11vw,9rem)}
+.main.in-session .clock[data-fraction="true"] {font-size:clamp(4.5rem,16vw,13rem)}
+.main.in-session .clock[data-fraction="true"][data-long="true"] {font-size:clamp(3.5rem,13vw,10rem)}
+:is(:fullscreen,.full-view) .clock[data-fraction="true"],.main.in-session :is(:fullscreen,.full-view) .clock[data-fraction="true"] {font-size:min(25vw,42vh)}
+:is(:fullscreen,.full-view) .clock[data-fraction="true"][data-long="true"],.main.in-session :is(:fullscreen,.full-view) .clock[data-fraction="true"][data-long="true"] {font-size:min(20vw,40vh)}
+@media(max-width:620px) {
+  .main.in-session .clock[data-fraction="true"] {font-size:clamp(3.4rem,18vw,8rem)}
+  .main.in-session .clock[data-fraction="true"][data-long="true"] {font-size:clamp(2.8rem,15vw,6rem)}
+}

@@ -1,6 +1,6 @@
-import { AudioEngine, progressCues, hasCooldown, sourceSpacingMs } from './audio-engine.js';
+import { AudioEngine, selectedProgressCues, hasCooldown, sourceSpacingMs } from './audio-engine.js';
 
-const defaultCues = { intro: true, start: true, minutes: true, ten: true, end: true };
+const defaultCues = { intro: true, start: true, minutes: true, short: true, ten: true, end: true };
 const active = state => state === 'intro' || state === 'running';
 const boundedInt = (value, fallback, min, max) => {
   const number = Number(value ?? fallback);
@@ -18,7 +18,8 @@ function settings(input = {}) {
     restKind: input.restKind === 'change' ? 'change' : 'rest',
     direction: input.direction === 'up' ? 'up' : 'down',
     sound: ['simple', 'custom', 'silent'].includes(input.sound) ? input.sound : 'full',
-    cues: { ...defaultCues, ...input.cues },
+    walkAfterRun: input.walkAfterRun !== false,
+    cues: { ...defaultCues, ...input.cues, short: input.cues?.short === true },
     volume: Math.min(1, Math.max(0, Number(input.volume ?? 0.8) || 0)),
   };
 }
@@ -209,8 +210,8 @@ export class Engine {
       for (let set = 0; set < sets; set++) {
         const base = set * (work + c.restSec * 1000);
         if (flags.start) add(base, 'start');
-        if (flags.minutes) {
-          for (const event of progressCues(clips, work / 1000, c.sound === 'full', c.mode)) {
+        if (flags.minutes || flags.short) {
+          for (const event of selectedProgressCues(clips, work / 1000, flags, c.mode)) {
             if (flags.ten && event.ms === work - 10000 && this.audio.durationMs('ten')) continue;
             add(base + event.ms, event.id);
           }
@@ -463,16 +464,21 @@ export class Engine {
     return true;
   }
 
-  async testSound(volume = this.config.volume) {
-    if (this.locked) return false;
+  async testSound(volume = this.config.volume, cueId = null) {
+    if (this.locked || (cueId !== null && !['start','remaining1','ten','end','afterEnd'].includes(cueId))) return false;
     const revision = this.sequence;
     const preview = ++this.previewRevision;
     try {
       this.audio.cancel();
       this.audio.setVolume(volume);
-      await Promise.all([this.audio.unlock(), this.audio.prepare(this.config, { start: true })]);
+      const unlock = this.audio.unlock();
+      const load = cueId === null ? this.audio.prepare(this.config, { start: true }) : this.audio.catalog().then(entries => {
+        if (!entries[cueId]?.file) throw new Error('試聴用の音声がありません。');
+        return this.audio.load(cueId, entries[cueId]);
+      });
+      await Promise.all([unlock,load]);
       if (revision !== this.sequence || preview !== this.previewRevision) return false;
-      this.audio.book('start', this.audio.ctx.currentTime + 0.04, 0, 650);
+      this.audio.book(cueId || 'start', this.audio.ctx.currentTime + 0.04, 0, cueId ? Infinity : 650);
       return true;
     } catch (error) {
       if (revision === this.sequence && preview === this.previewRevision) this.fail(error);
