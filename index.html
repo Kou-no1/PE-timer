@@ -46,10 +46,22 @@
     </div>
   </header>
   <main class="shell main">
-    <nav class="mode-tabs" aria-label="タイマーの種類">
-      <button data-mode="timer" aria-pressed="true"><svg class="icon"><use href="#i-timer"/></svg>通常タイマー</button>
-      <button data-mode="interval" aria-pressed="false"><svg class="icon"><use href="#i-interval"/></svg>インターバル</button>
-      <button data-mode="stopwatch" aria-pressed="false"><svg class="icon"><use href="#i-watch"/></svg>ストップウォッチ</button>
+    <nav class="mode-tabs" aria-label="何をしますか？">
+      <button type="button" data-mode="timer" aria-pressed="true">
+        <span class="mode-preview count-preview" aria-hidden="true"><svg class="icon"><use href="#i-timer"/></svg><b>03:00</b><small>残り時間</small></span>
+        <span class="mode-copy"><strong>時間を決めて計る</strong><small>時間走・活動時間</small></span>
+        <span class="mode-selected" aria-hidden="true">✓</span>
+      </button>
+      <button type="button" data-mode="interval" aria-pressed="false">
+        <span class="mode-preview interval-preview" aria-hidden="true"><span>運動 <b>30</b>秒</span><span>休憩 <b>15</b>秒</span></span>
+        <span class="mode-copy"><strong>運動と休憩を繰り返す</strong><small>サーキット・交代</small></span>
+        <span class="mode-selected" aria-hidden="true">✓</span>
+      </button>
+      <button type="button" data-mode="stopwatch" aria-pressed="false">
+        <span class="mode-preview watch-preview" aria-hidden="true"><svg class="icon"><use href="#i-flag"/></svg><b>00:00</b><small>LAP</small></span>
+        <span class="mode-copy"><strong>経過時間を計る</strong><small>競走・ラップ記録</small></span>
+        <span class="mode-selected" aria-hidden="true">✓</span>
+      </button>
     </nav>
     <section class="clock-panel" id="stage" aria-label="時計">
       <div class="clock-top">
@@ -61,14 +73,22 @@
         <div id="clock" class="clock" role="timer" aria-live="off" aria-label="3分0秒"><span id="clock-min">03</span><span class="colon" aria-hidden="true"></span><span id="clock-sec">00</span></div>
         <div id="interval-readout" class="interval-readout" hidden></div>
       </div>
+      <div id="quick-timer" class="quick-timer">
+        <span class="quick-label">時間走の定番</span>
+        <div class="featured-presets" aria-label="時間走のプリセット">
+          <button class="preset featured" data-duration="180" aria-pressed="true"><b>3</b> 分</button>
+          <button class="preset featured" data-duration="240" aria-pressed="false"><b>4</b> 分</button>
+          <button class="preset featured" data-duration="300" aria-pressed="false"><b>5</b> 分</button>
+        </div>
+      </div>
       <div class="progress-wrap" id="progress-wrap" aria-hidden="true"><div id="progress-fill"></div></div>
       <div class="controls">
-        <button class="action primary" id="start"><svg class="icon"><use href="#i-play"/></svg>スタート</button>
+        <button class="action primary" id="start"><svg class="icon"><use href="#i-play"/></svg><span id="start-label">3分の計時を始める</span></button>
         <button class="action primary" id="pause" hidden><svg class="icon"><use href="#i-pause"/></svg>一時停止</button>
         <button class="action primary" id="resume" hidden><svg class="icon"><use href="#i-play"/></svg>再開</button>
         <button class="action primary" id="repeat" hidden><svg class="icon"><use href="#i-reset"/></svg>同じ設定でもう一度</button>
         <button class="action secondary" id="lap" hidden><svg class="icon"><use href="#i-flag"/></svg>ラップ</button>
-        <button class="action secondary" id="stop" hidden><svg class="icon"><use href="#i-stop"/></svg>停止</button>
+        <button class="action secondary" id="stop" hidden><svg class="icon"><use href="#i-stop"/></svg>計測を終了</button>
         <button class="action secondary" id="reset" disabled><svg class="icon"><use href="#i-reset"/></svg>リセット</button>
         <button class="action secondary" id="change-time" hidden>時間を変更</button>
         <button class="action secondary" id="go-home" hidden>ホームに戻る</button>
@@ -81,11 +101,7 @@
       <section class="card" id="time-card">
         <div class="card-heading"><svg class="icon"><use href="#i-clock"/></svg><h2 id="setup-title">時間設定</h2></div>
         <div id="timer-setup">
-          <div class="featured-presets" aria-label="時間走のプリセット">
-            <button class="preset featured" data-duration="180" aria-pressed="true"><b>3</b> 分</button>
-            <button class="preset featured" data-duration="240" aria-pressed="false"><b>4</b> 分</button>
-            <button class="preset featured" data-duration="300" aria-pressed="false"><b>5</b> 分</button>
-          </div>
+          <p class="setup-hint">そのほかの時間・自由設定</p>
           <div class="other-presets" aria-label="その他の時間">
             <button class="preset" data-duration="30">30秒</button><button class="preset" data-duration="60">1分</button><button class="preset" data-duration="120">2分</button><button class="preset" data-duration="600">10分</button>
             <button class="preset" id="custom-time" aria-pressed="false">自由設定</button>
@@ -97,17 +113,29 @@
           </form>
         </div>
         <div id="interval-setup" class="interval-setup" hidden>
+          <div class="interval-templates" aria-label="インターバルの設定例">
+            <p class="setup-hint">設定例を選ぶ（時間は自由に変更できます）</p>
+            <button type="button" data-template="circuit" aria-pressed="false"><strong>サーキット</strong><small>運動30秒・休憩15秒 ×3</small></button>
+            <button type="button" data-template="stations" aria-pressed="false"><strong>場所を交代</strong><small>活動45秒・交代15秒 ×4</small></button>
+            <button type="button" data-template="practice" aria-pressed="false"><strong>繰り返し練習</strong><small>運動60秒・休憩30秒 ×3</small></button>
+          </div>
           <label class="number-field">運動時間<span><input id="work-sec" type="number" min="1" max="59999" required inputmode="numeric">秒</span></label>
           <label class="number-field">休憩・交代時間<span><input id="rest-sec" type="number" min="0" max="59999" required inputmode="numeric">秒</span></label>
           <label class="number-field">セット数<span><input id="set-count" type="number" min="1" max="99" required inputmode="numeric">回</span></label>
           <label class="number-field">開始前の準備<span><input id="prep-sec" type="number" min="0" max="59999" required inputmode="numeric">秒</span></label>
-          <label class="field select-field">セット間の表示<select id="rest-kind"><option value="rest">休憩中</option><option value="change">交代中</option></select></label>
+          <div class="choice-field interval-kind"><span id="rest-kind-label">セット間の表示</span><div class="choice-grid" role="group" aria-labelledby="rest-kind-label"><button type="button" data-choice="restKind" data-value="rest" aria-pressed="true">休憩中</button><button type="button" data-choice="restKind" data-value="change" aria-pressed="false">交代中</button></div></div>
+          <p id="interval-total" class="interval-total" role="status"></p>
         </div>
-        <div id="lap-panel" hidden><p id="lap-empty" class="muted">計時中に「ラップ」を押すと記録できます。</p><ol id="lap-list"></ol></div>
+        <div id="lap-panel" hidden><p id="lap-empty" class="muted">計時中に「ラップ」を押すと記録できます。</p><ol id="lap-list"></ol><button type="button" id="lap-export" class="small-btn lap-export" hidden>ラップ記録をCSV保存</button></div>
       </section>
       <section class="card sound-card" aria-label="音声設定">
         <div class="card-heading"><svg class="icon"><use href="#i-sound"/></svg><h2>音声設定</h2><span id="audio-state" class="audio-state" role="status">準備中</span></div>
-        <label class="select-wrap"><span class="sr-only">音声モード</span><select id="sound-select"><option value="full">フルアナウンス</option><option value="simple">シンプル（ブザーのみ）</option><option value="silent">無音</option><option value="custom">カスタム</option></select><svg class="icon"><use href="#i-chevron"/></svg></label>
+        <div class="choice-grid sound-choices" role="group" aria-label="音声モード">
+          <button type="button" data-choice="sound" data-value="full" aria-pressed="true"><strong>音声案内</strong><small>開始・残り時間・終了</small></button>
+          <button type="button" data-choice="sound" data-value="simple" aria-pressed="false"><strong>ブザーのみ</strong><small>開始と終了の合図</small></button>
+          <button type="button" data-choice="sound" data-value="silent" aria-pressed="false"><strong>無音</strong><small>画面表示だけ</small></button>
+          <button type="button" data-choice="sound" data-value="custom" aria-pressed="false"><strong>個別設定</strong><small>鳴らす合図を選ぶ</small></button>
+        </div>
         <div class="volume-row"><label for="volume">音量</label><input type="range" min="0" max="100" id="volume"><output id="volume-value" for="volume">80%</output><button id="sound-test" class="test-btn" aria-label="音量のテスト再生" title="音量のテスト再生"><svg class="icon"><use href="#i-play"/></svg>テスト</button></div>
         <div id="custom-cues" class="cue-list" hidden>
           <label><input type="checkbox" data-cue="intro">開始アナウンス</label><label><input type="checkbox" data-cue="start">開始ブザー</label>
@@ -115,13 +143,13 @@
         </div>
       </section>
     </div>
-    <footer class="foot"><svg class="icon"><use href="#i-offline"/></svg><span data-offline-status aria-live="polite">オフライン準備中</span></footer>
+    <footer class="foot"><svg class="icon"><use href="#i-offline"/></svg><span data-offline-status aria-live="polite">オフライン準備中</span><span class="footer-brand">まなびたね</span></footer>
   </main>
   <dialog id="settings-dialog" aria-labelledby="setting-title">
     <div class="dialog-head"><h2 id="setting-title">設定</h2><button class="icon-button" data-close aria-label="設定を閉じる"><svg class="icon"><use href="#i-close"/></svg></button></div>
     <div class="dialog-body">
-      <label class="field">表示方向<select id="direction"><option value="down">カウントダウン</option><option value="up">カウントアップ</option></select></label>
-      <label class="field">画面テーマ<select id="theme"><option value="dark">ダーク</option><option value="light">ライト</option></select></label>
+      <div class="choice-field"><span id="direction-label">表示方向</span><div class="choice-grid" role="group" aria-labelledby="direction-label"><button type="button" data-choice="direction" data-value="down" aria-pressed="true">残り時間</button><button type="button" data-choice="direction" data-value="up" aria-pressed="false">経過時間</button></div></div>
+      <div class="choice-field"><span id="theme-label">画面テーマ</span><div class="choice-grid" role="group" aria-labelledby="theme-label"><button type="button" data-choice="theme" data-value="dark" aria-pressed="true">ダーク</button><button type="button" data-choice="theme" data-value="light" aria-pressed="false">ライト</button></div></div>
       <label class="field">プログレスバーを表示<input type="checkbox" id="show-progress" class="switch"></label>
       <details id="diagnostic-panel"><summary>計時診断</summary><p class="muted">内部時計と音声の予約を記録します。スピーカーの発音時刻や、OSによるすべての中断は確認できません。</p><pre id="diagnostic-log"></pre><button id="diagnostic-save" class="small-btn">診断結果をJSONで保存</button></details>
     </div>

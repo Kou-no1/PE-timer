@@ -220,3 +220,80 @@ summary {cursor:pointer; font-size:.9rem; padding:12px 0}
   .preset,.test-btn,.panel-tool,.mode-tabs button,.small-btn,.cue-list label {min-height:44px}
 }
 @media(prefers-reduced-motion:reduce) {*,*::before,*::after {animation:none!important; transition:none!important}}
+
+/* v2.3: activity-first entry cards and visible choices; the clock remains the main tool. */
+.mode-tabs {width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:0; border:0; background:none; gap:8px}
+.mode-tabs button {position:relative; display:flex; flex-direction:column; gap:8px; align-items:stretch; justify-content:flex-start; min-height:112px; min-width:0; padding:10px; border:2px solid var(--line); background:var(--panel); border-radius:12px; text-align:left; white-space:normal; color:var(--ink)}
+.mode-tabs button[aria-pressed="true"] {border-color:var(--accent); background:var(--selected)}
+.mode-tabs button:not(:disabled):active,.choice-grid button:not(:disabled):active,.interval-templates button:not(:disabled):active,.preset:not(:disabled):active,.action:not(:disabled):active {transform:translateY(1px)}
+.mode-preview {display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px 7px; min-height:42px; background:var(--surface); border-radius:7px; padding:5px; font-variant-numeric:tabular-nums; color:var(--ink)}
+.mode-preview b {font-size:1.25rem; letter-spacing:.01em; font-weight:750}
+.mode-preview small {font-size:.69rem; color:var(--muted)}
+.mode-preview .icon {width:19px; height:19px}
+.interval-preview {gap:4px}
+.interval-preview span {display:block; font-size:.72rem; padding:3px 5px; border:1px solid var(--line); border-radius:5px}
+.interval-preview b {font-size:.95rem}
+.mode-copy {display:grid; gap:3px; min-width:0; padding-right:17px}
+.mode-copy strong {font-size:.95rem; line-height:1.35}
+.mode-copy small {font-size:.76rem; color:var(--muted); line-height:1.35}
+.mode-selected {position:absolute; right:9px; bottom:10px; color:var(--accent); font-size:1.05rem; visibility:hidden}
+.mode-tabs button[aria-pressed="true"] .mode-selected {visibility:visible}
+.quick-timer {display:flex; align-items:center; gap:10px; max-width:510px; margin:0 auto 14px}
+.quick-label {font-size:.8rem; color:var(--muted); flex:none}
+.quick-timer .featured-presets {flex:1; min-width:0; gap:8px}
+.main.in-session .quick-timer,:is(:fullscreen,.full-view) .quick-timer {display:none}
+.preset,.preset.featured,.tool,.panel-tool,.small-btn,.test-btn,.icon-button,.action {min-height:48px}
+.preset.featured {font-size:.9rem}
+.preset[aria-pressed="true"]::after,.choice-grid button[aria-pressed="true"]::after,.interval-templates button[aria-pressed="true"]::after {content:"✓"; margin-left:5px; font-weight:800}
+.primary {min-height:56px; font-size:1rem}
+.controls,.featured-presets,.other-presets {gap:8px}
+.setup-hint {margin:0 0 6px; font-size:.8rem; color:var(--muted); line-height:1.45}
+.choice-field {display:grid; gap:6px; margin:12px 0}
+.choice-field > span {font-size:.88rem}
+.choice-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
+.choice-grid button,.interval-templates button {min-width:0; min-height:48px; border:1px solid var(--line); border-radius:8px; background:var(--surface); padding:8px; color:var(--ink); line-height:1.35; font-size:.88rem}
+.choice-grid button[aria-pressed="true"],.interval-templates button[aria-pressed="true"] {border-color:var(--accent); color:var(--accent); background:var(--selected); box-shadow:inset 0 0 0 1px var(--accent)}
+.choice-grid button:hover:not(:disabled),.interval-templates button:hover:not(:disabled) {border-color:var(--accent)}
+.sound-choices button {min-height:62px; text-align:left}
+.sound-choices strong,.interval-templates strong {display:block; font-size:.91rem}
+.sound-choices small,.interval-templates small {display:block; font-size:.75rem; font-weight:400; color:var(--muted); margin-top:3px}
+.interval-templates {display:grid; grid-column:1/-1; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
+.interval-templates .setup-hint {grid-column:1/-1; margin:0}
+.interval-templates button {text-align:left; min-height:66px}
+.interval-kind,.interval-total {grid-column:1/-1}
+.interval-kind {margin:0}
+.interval-total {font-size:.85rem; margin:0; padding:10px; border-radius:8px; background:var(--surface); line-height:1.5}
+.lap-export {margin-top:12px}
+.footer-brand {margin-left:auto; font-weight:650}
+.foot {justify-content:flex-start}
+.clock-panel[data-state="running"][data-phase="work"] .state-tag {border-color:var(--accent)}
+.clock-panel[data-state="running"]:is([data-phase="rest"],[data-phase="change"]) .state-tag {color:var(--warn); background:var(--surface); border-color:var(--warn)}
+#stop,#reset {border-style:dashed}
+@media(max-width:620px) {
+  .main {padding-top:10px}
+  .header-row {height:58px}
+  .mode-tabs {gap:8px; margin-bottom:10px}
+  .mode-tabs button {padding:6px; min-height:104px; gap:5px}
+  .mode-preview {min-height:38px; padding:3px; gap:2px 4px}
+  .mode-preview .icon {width:15px; height:15px}
+  .mode-preview b {font-size:1rem}
+  .mode-preview small {font-size:.62rem}
+  .interval-preview span {font-size:.62rem; padding:1px 2px}
+  .interval-preview b {font-size:.75rem}
+  .mode-copy {padding-right:0}
+  .mode-copy strong {font-size:.81rem}
+  .mode-copy small {font-size:.67rem}
+  .mode-selected {top:3px; bottom:auto; right:4px; font-size:.75rem; background:var(--selected); border-radius:4px}
+  .clock-face {padding:5px 0 9px}
+  .quick-timer {gap:5px; margin-bottom:10px; flex-direction:column}
+  .quick-timer .featured-presets {width:100%}
+  .primary {width:100%; min-height:56px}
+  .other-presets {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .interval-templates {grid-template-columns:1fr}
+  .interval-templates button {min-height:48px; display:flex; gap:8px; align-items:center; justify-content:space-between}
+  .interval-templates small {margin-top:0; text-align:right}
+}
+@media (max-height:460px) and (orientation:landscape) {
+  :is(:fullscreen,.full-view) .action {min-height:48px}
+  :is(:fullscreen,.full-view) .primary {width:auto; min-height:48px}
+}

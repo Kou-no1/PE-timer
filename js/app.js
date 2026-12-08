@@ -16,6 +16,11 @@ const modes = { timer: '通常タイマー', interval: 'インターバル', sto
 const phaseText = { prep: '準備中', work: '運動中', rest: '休憩中', change: '交代中' };
 const wakeText = { idle: '', active: 'スリープ防止中', released: 'スリープ防止が解除されています', unsupported: 'この端末はスリープ防止に対応していません', denied: 'スリープ防止を利用できません' };
 const audioText = { idle: '準備前', loading: '読み込み中', ready: '音声準備完了', silent: '無音', error: '要確認' };
+const intervalTemplates = {
+  circuit: { workSec:30, restSec:15, sets:3, prepSec:0, restKind:'rest' },
+  stations: { workSec:45, restSec:15, sets:4, prepSec:0, restKind:'change' },
+  practice: { workSec:60, restSec:30, sets:3, prepSec:0, restKind:'rest' },
+};
 const intervalFields = { 'work-sec': 'workSec', 'rest-sec': 'restSec', 'set-count': 'sets', 'prep-sec': 'prepSec' };
 const clockMinutes = byId('clock-min'), clockSeconds = byId('clock-sec');
 const clock = byId('clock'), fill = byId('progress-fill'), stage = byId('stage');
@@ -47,16 +52,18 @@ function syncForm() {
   byId('custom-sec').value = config.durationSec % 60;
   byId('custom-sec').setCustomValidity('');
   for (const [id, key] of Object.entries(intervalFields)) byId(id).value = config[key];
-  byId('rest-kind').value = config.restKind;
-  byId('sound-select').value = config.sound;
+  all('[data-choice]').forEach(button => pressed(button, button.dataset.value === (button.dataset.choice === 'theme' ? prefs.theme : config[button.dataset.choice])));
+  all('[data-template]').forEach(button => pressed(button, Object.entries(intervalTemplates[button.dataset.template]).every(([key,value]) => config[key] === value)));
+  const planned = config.prepSec + config.workSec * config.sets + config.restSec * (config.sets - 1);
+  setText(byId('interval-total'), '予定時間 ' + timeName(planned) + '（開始前の準備を含む・最終セット後の休憩なし）');
+  setText(byId('start-label'), config.mode === 'timer' ? timeName(config.durationSec) + 'の計時を始める' : config.mode === 'interval' ? config.sets + 'セットの計時を始める' : '経過時間を計り始める');
   all('[data-cue]').forEach(input => { input.checked = config.cues[input.dataset.cue]; });
   byId('volume').value = Math.round(config.volume * 100);
   setText(byId('volume-value'), byId('volume').value + '%');
-  byId('direction').value = config.direction;
-  byId('theme').value = prefs.theme;
   byId('show-progress').checked = prefs.progress;
   show('custom-cues', config.sound === 'custom');
   show('timer-setup', config.mode === 'timer');
+  show('quick-timer', config.mode === 'timer');
   show('interval-setup', config.mode === 'interval');
   show('lap-panel', config.mode === 'stopwatch');
   document.querySelector('.sound-card').hidden = config.mode === 'stopwatch';
@@ -125,6 +132,8 @@ function render(snapshot) {
   const stateText = { idle:'待機中', loading:'準備中', ready:'待機中', intro:fullIntro ? '開始アナウンス中' : '準備中',
     running:interval ? phaseText[s.phase] : '計時中', paused:'一時停止中', finished:'終了', interrupted:'中断', error:'要確認' };
   stage.dataset.state = s.state;
+  stage.dataset.phase = interval ? (s.phase || '') : '';
+  show('lap-export', watch && !s.locked && s.laps.length > 0);
   main.classList.toggle('in-session', session);
   document.body.dataset.timerActive = String(s.locked);
   setText(byId('state-label'), stateText[s.state] || '待機中');
@@ -140,16 +149,16 @@ function render(snapshot) {
   show('pause', active);
   show('resume', paused);
   show('stop', s.locked);
-  show('reset', !complete && !loadingStart && (!watch || !active));
+  show('reset', paused);
   byId('reset').disabled = !s.locked;
   show('lap', watch && active);
   show('repeat', complete);
   show('change-time', complete && !watch);
   show('go-home', complete);
   byId('favorite-open').disabled = s.locked;
-  byId('direction').disabled = s.locked || watch;
+  all('[data-choice="direction"]').forEach(button => { button.disabled = s.locked || watch; });
   byId('sound-test').disabled = s.locked || s.state === 'loading' || config.sound === 'silent';
-  const lockSelectors = '[data-mode],[data-duration],#custom-time,#custom-form button,#custom-form input,#interval-setup input,#rest-kind,#sound-select,[data-cue]';
+  const lockSelectors = '[data-mode],[data-duration],[data-template],#custom-time,#custom-form button,#custom-form input,#interval-setup input,[data-choice="restKind"],[data-choice="sound"],[data-cue]';
   all(lockSelectors).forEach(input => { input.disabled = s.locked; });
   const notes = [...s.warnings];
   if (s.pausedBefore && complete) notes.push('一時停止を含む計測です。');
@@ -201,8 +210,20 @@ for (const [id, key] of Object.entries(intervalFields)) {
     updateConfig({ [key]: Number(input.value) });
   });
 }
-byId('rest-kind').addEventListener('change', event => updateConfig({ restKind: event.target.value }));
-byId('sound-select').addEventListener('change', event => updateConfig({ sound: event.target.value }));
+all('[data-choice]').forEach(button => button.addEventListener('click', () => {
+  const {choice, value} = button.dataset;
+  if (choice === 'theme') {
+    prefs.theme = value;
+    applyTheme();
+    all('[data-choice="theme"]').forEach(b => pressed(b, b.dataset.value === value));
+    persist();
+  } else if (!latest?.locked && config[choice] !== value) {
+    updateConfig({ [choice]: value });
+  }
+}));
+all('[data-template]').forEach(button => button.addEventListener('click', () => {
+  updateConfig(intervalTemplates[button.dataset.template]);
+}));
 all('[data-cue]').forEach(input => input.addEventListener('change', () => {
   updateConfig({ cues: { ...config.cues, [input.dataset.cue]:input.checked } });
 }));
@@ -244,7 +265,18 @@ byId('pause').addEventListener('click', () => engine.pause());
 byId('resume').addEventListener('click', () => engine.resume());
 byId('stop').addEventListener('click', () => engine.stop());
 byId('lap').addEventListener('click', () => engine.lap());
-byId('reset').addEventListener('click', () => { engine.reset(); engine.prepare(config); });
+byId('reset').addEventListener('click', () => {
+  if (latest?.state !== 'paused' || !window.confirm('現在の計測記録をリセットしますか？')) return;
+  engine.reset(); engine.prepare(config);
+});
+byId('lap-export').addEventListener('click', () => {
+  if (latest?.locked || !latest?.laps?.length) return;
+  const rows = ['ラップ,区間（秒）,経過（秒）', ...latest.laps.map(lap => [lap.number,(lap.splitMs/1000).toFixed(2),(lap.elapsedMs/1000).toFixed(2)].join(','))];
+  const url = URL.createObjectURL(new Blob(['\uFEFF'+rows.join('\r\n')+'\r\n'], {type:'text/csv;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url; link.download = 'pe-timer-laps.csv'; document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+});
 
 const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement;
 function syncFullscreen() {
@@ -310,8 +342,6 @@ byId('settings-open').addEventListener('click', () => {
   openDialog('settings-dialog');
   if (byId('diagnostic-panel').open) showDiagnostics();
 });
-byId('direction').addEventListener('change', event => updateConfig({ direction:event.target.value }));
-byId('theme').addEventListener('change', event => { prefs.theme = event.target.value; applyTheme(); persist(); });
 byId('show-progress').addEventListener('change', event => { prefs.progress = event.target.checked; persist(); render(engine.snapshot()); });
 function showDiagnostics() {
   setText(byId('diagnostic-log'), JSON.stringify(engine.diagnostics(), null, 2));
@@ -380,6 +410,7 @@ function drawFavorites() {
       row.replaceChildren(input,submit,cancel); input.focus(); input.select();
     });
     const remove = favoriteButton('削除','small-btn', () => {
+      if (!window.confirm('このお気に入りを削除しますか？')) return;
       if (commitEntries(entries.filter(f => f.id !== entry.id))) {
         drawFavorites(); setText(byId('favorite-note'),'お気に入りを削除しました。');
       }
