@@ -1,10 +1,15 @@
+import { cleanNames } from './activities.js';
+import { validRope, cleanRecords } from './meet.js';
+
 const preferencesKey = 'pe-timer.preferences.v1';
 const favoritesKey = 'pe-timer.favorites.v1';
+const meetKey = 'pe-timer.meet.v1';
 
 export const defaultConfig = {
   mode: 'timer', durationSec: 180, workSec: 30, restSec: 15, sets: 3, prepSec: 0,
-  restKind: 'rest', direction: 'down', sound: 'full', volume: 0.8,
-  cues: { intro: true, start: true, minutes: true, ten: true, end: true },
+  restKind: 'rest', direction: 'down', sound: 'full', volume: 0.8, activityNames: [], ropePreset: '',
+  walkAfterRun: true,
+  cues: { intro: true, start: true, minutes: true, short: false, ten: true, end: true },
 };
 
 function read(key, fallback) {
@@ -24,16 +29,19 @@ function inRange(value, fallback, min, max) {
 export function validConfig(raw) {
   const value = raw && typeof raw === 'object' ? raw : {};
   const cues = {};
-  for (const cue of Object.keys(defaultConfig.cues)) cues[cue] = value.cues?.[cue] !== false;
+  for (const cue of Object.keys(defaultConfig.cues)) cues[cue] = cue === 'short' ? value.cues?.short === true : value.cues?.[cue] !== false;
   return {
     mode: ['timer', 'interval', 'stopwatch'].includes(value.mode) ? value.mode : 'timer',
     durationSec: inRange(value.durationSec, 180, 1, 59999),
     workSec: inRange(value.workSec, 30, 1, 59999), restSec: inRange(value.restSec, 15, 0, 59999),
     sets: inRange(value.sets, 3, 1, 99), prepSec: inRange(value.prepSec, 0, 0, 59999),
     restKind: value.restKind === 'change' ? 'change' : 'rest',
+    activityNames: cleanNames(value.activityNames),
+    ropePreset: value.mode === 'timer' ? validRope(value.ropePreset, inRange(value.durationSec, 180, 1, 59999)) : '',
     direction: value.direction === 'up' ? 'up' : 'down',
     sound: ['full', 'simple', 'silent', 'custom'].includes(value.sound) ? value.sound : 'full',
     volume: Number.isFinite(value.volume) ? Math.min(1, Math.max(0, value.volume)) : defaultConfig.volume,
+    walkAfterRun: value.walkAfterRun !== false,
     cues,
   };
 }
@@ -55,3 +63,6 @@ export function favorites() {
 
 export const savePreferences = settings => save(preferencesKey, settings);
 export const saveFavorites = entries => save(favoritesKey, entries);
+
+export const meetRecords = () => cleanRecords(read(meetKey, []));
+export const saveMeetRecords = entries => save(meetKey, entries);

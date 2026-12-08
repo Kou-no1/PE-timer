@@ -24,8 +24,14 @@ export function progressCues(clips, seconds, includeShortCues = false, mode = 't
   return events;
 }
 
+// Keep the original time-run recordings unless the teacher opts out.
 export function hasCooldown(config) {
-  return config.mode === 'timer' && config.sound === 'full' && [180, 240, 300].includes(config.durationSec);
+  return config.mode === 'timer' && config.sound === 'full' && config.walkAfterRun !== false && [180, 240, 300].includes(config.durationSec);
+}
+
+export function selectedProgressCues(clips, seconds, flags, mode = 'timer') {
+  return progressCues(clips, seconds, flags.short === true, mode)
+    .filter(event => event.id.startsWith('remainingSec') ? flags.short === true : flags.minutes === true);
 }
 
 export function sourceSpacingMs(clips, id, reference) {
@@ -153,9 +159,9 @@ export class AudioEngine {
       for (const id of this.introIds(config)) ids.add(id);
     }
     if (flags.ten && entries.ten) ids.add('ten');
-    if (flags.minutes) {
+    if (flags.minutes || flags.short) {
       const length = config.mode === 'interval' ? config.workSec : config.durationSec;
-      for (const event of progressCues(entries, length, config.sound === 'full', config.mode)) ids.add(event.id);
+      for (const event of selectedProgressCues(entries, length, flags, config.mode)) ids.add(event.id);
     }
     // Missing optional recordings are omitted. A requested buzzer must be available.
     for (const id of ids) {
