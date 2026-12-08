@@ -1,5 +1,6 @@
 import { Engine } from './engine.js';
 import { preferences, favorites, savePreferences, saveFavorites, validConfig } from './storage.js';
+import { lessonPlans, validLesson, intervalActivity } from './activities.js';
 
 const byId = id => document.getElementById(id);
 const all = selector => [...document.querySelectorAll(selector)];
@@ -7,6 +8,8 @@ const prefs = preferences();
 let entries = favorites();
 let config = prefs.config;
 let customOpen = false;
+let lesson = null; // Temporary lesson state; never replace the user's normal timer duration.
+const lessonDraftKey = 'pe-timer.lesson-draft.v1';
 let latest;
 let lastView = '';
 let lastLapList;
@@ -32,7 +35,7 @@ const time = seconds => Math.floor(seconds / 60).toString().padStart(2, '0') + '
 const timeName = seconds => [Math.floor(seconds / 60) ? Math.floor(seconds / 60) + '分' : '', seconds % 60 ? (seconds % 60) + '秒' : ''].join('') || '0秒';
 
 function persist() {
-  prefs.config = config;
+  prefs.config = lesson ? { ...config, durationSec:lesson.previousDuration } : config;
   if (!savePreferences(prefs)) storageNotice = 'この端末では設定を保存できません。現在の画面ではそのまま使えます。';
 }
 
@@ -62,8 +65,11 @@ function syncForm() {
   setText(byId('volume-value'), byId('volume').value + '%');
   byId('show-progress').checked = prefs.progress;
   show('custom-cues', config.sound === 'custom');
-  show('timer-setup', config.mode === 'timer');
-  show('quick-timer', config.mode === 'timer');
+  show('timer-setup', config.mode === 'timer' && !lesson);
+  show('quick-timer', config.mode === 'timer' && !lesson);
+  show('lesson-tools', config.mode === 'timer' && !lesson);
+  byId('activity-names').value = config.activityNames.join('\n');
+  if (lesson) setText(byId('start-label'), lesson.steps[lesson.index].name + 'を始める（' + timeName(config.durationSec) + '）');
   show('interval-setup', config.mode === 'interval');
   show('lap-panel', config.mode === 'stopwatch');
   document.querySelector('.sound-card').hidden = config.mode === 'stopwatch';
@@ -81,6 +87,48 @@ function updateConfig(patch) {
   engine.prepare(config);
 }
 
+function activateLesson(title, steps) {
+  if (latest?.locked || lesson || config.mode !== 'timer') return;
+  const validated = validLesson(steps);
+  if (!validated) return;
+  lesson = { title, steps:validated, index:0, previousDuration:config.durationSec };
+  customOpen = false;
+  updateConfig({ durationSec:validated[0].seconds });
+  stage.scrollIntoView({block:'nearest'});
+  if (!byId('start').disabled) byId('start').focus();
+}
+function clearLesson() {
+  if (!lesson) return;
+  config = validConfig({ ...config, durationSec:lesson.previousDuration });
+  lesson = null;
+  lastView = '';
+}
+function advanceLesson() {
+  if (!lesson || latest?.state !== 'finished' || latest.locked || lesson.index + 1 >= lesson.steps.length) return;
+  lesson.index++;
+  config = validConfig({ ...config, durationSec:lesson.steps[lesson.index].seconds });
+  syncForm();
+  lastView = '';
+  // Use the teacher's click to unlock audio and start the next stage.
+  engine.start(config);
+}
+function renderActivity(s) {
+  const namedInterval = config.mode === 'interval' && config.activityNames.some(Boolean);
+  show('activity-readout', Boolean(lesson) || namedInterval);
+  if (lesson) {
+    const {steps,index,title} = lesson;
+    const current = steps[index];
+    const next = steps[index+1];
+    setText(byId('activity-index'), title + ' · ' + (index+1) + ' / ' + steps.length);
+    setText(byId('activity-current'), current.name);
+    setText(byId('activity-next'), next ? '次の活動：' + next.name + '（' + timeName(next.seconds) + '）' : '最後の活動');
+  } else if (namedInterval) {
+    const info = intervalActivity(config.activityNames,s.set,s.sets,s.phase);
+    setText(byId('activity-index'), 'サーキット · ' + s.set + ' / ' + s.sets);
+    setText(byId('activity-current'), info.current);
+    setText(byId('activity-next'), info.next ? '次の活動：' + info.next : '最後の活動');
+  }
+}
 function updateLaps(laps) {
   if (laps === lastLapList) return;
   lastLapList = laps;
@@ -120,7 +168,8 @@ function render(snapshot) {
     setText(byId('interval-readout'), s.set + ' / ' + s.sets + ' セット　 ·　全体の残り ' + time(Math.ceil(s.totalRemainingMs / 1000)));
   }
   if (watch) updateLaps(s.laps);
-  const view = [s.state,s.mode,s.phase,s.locked,s.error,s.audioStatus,s.wakeStatus,s.pausedBefore,s.warnings.join(' '),config.sound,config.direction,prefs.progress,storageNotice].join('|');
+  renderActivity(s);
+  const view = [lesson?.index,lesson?.title,s.state,s.mode,s.phase,s.locked,s.error,s.audioStatus,s.wakeStatus,s.pausedBefore,s.warnings.join(' '),config.sound,config.direction,prefs.progress,storageNotice].join('|');
   if (lastView === view) return;
   lastView = view;
   const active = ['running', 'intro'].includes(s.state);
@@ -136,7 +185,8 @@ function render(snapshot) {
   show('lap-export', watch && !s.locked && s.laps.length > 0);
   main.classList.toggle('in-session', session);
   document.body.dataset.timerActive = String(s.locked);
-  setText(byId('state-label'), stateText[s.state] || '待機中');
+  const lessonComplete = lesson && s.state === 'finished' && lesson.index === lesson.steps.length - 1;
+  setText(byId('state-label'), lessonComplete ? '全活動終了' : stateText[s.state] || '待機中');
   setText(byId('audio-state'), audioText[s.audioStatus] || '');
   byId('audio-state').dataset.status = s.audioStatus;
   const caption = byId('clock-caption');
@@ -152,13 +202,17 @@ function render(snapshot) {
   show('reset', paused);
   byId('reset').disabled = !s.locked;
   show('lap', watch && active);
-  show('repeat', complete);
-  show('change-time', complete && !watch);
+  const nextLesson = Boolean(lesson && s.state === 'finished' && lesson.index + 1 < lesson.steps.length);
+  show('lesson-next', nextLesson);
+  if (nextLesson) setText(byId('lesson-next-label'), lesson.steps[lesson.index+1].name + 'を始める（' + timeName(lesson.steps[lesson.index+1].seconds) + '）');
+  show('repeat', complete && !nextLesson);
+  show('change-time', complete && !watch && !lesson);
   show('go-home', complete);
-  byId('favorite-open').disabled = s.locked;
+  show('lesson-exit', Boolean(lesson) && !session);
+  byId('favorite-open').disabled = s.locked || Boolean(lesson);
   all('[data-choice="direction"]').forEach(button => { button.disabled = s.locked || watch; });
   byId('sound-test').disabled = s.locked || s.state === 'loading' || config.sound === 'silent';
-  const lockSelectors = '[data-mode],[data-duration],[data-template],#custom-time,#custom-form button,#custom-form input,#interval-setup input,[data-choice="restKind"],[data-choice="sound"],[data-cue]';
+  const lockSelectors = '[data-mode],[data-duration],[data-template],#custom-time,#custom-form button,#custom-form input,#interval-setup input,[data-choice="restKind"],[data-choice="sound"],[data-cue],[data-lesson],#lesson-form input,#lesson-form button,#activity-names';
   all(lockSelectors).forEach(input => { input.disabled = s.locked; });
   const notes = [...s.warnings];
   if (s.pausedBefore && complete) notes.push('一時停止を含む計測です。');
@@ -176,6 +230,7 @@ function render(snapshot) {
 
 all('[data-mode]').forEach(button => button.addEventListener('click', () => {
   if (config.mode === button.dataset.mode) return;
+  clearLesson();
   customOpen = false;
   updateConfig({ mode: button.dataset.mode });
 }));
@@ -184,6 +239,42 @@ all('[data-duration]').forEach(button => button.addEventListener('click', () => 
   prefs.custom = false;
   updateConfig({ durationSec: Number(button.dataset.duration) });
 }));
+all('[data-lesson]').forEach(button => button.addEventListener('click', () => {
+  const plan = lessonPlans[button.dataset.lesson];
+  if (plan) activateLesson(plan.title,plan.steps);
+}));
+byId('lesson-next').addEventListener('click', advanceLesson);
+byId('lesson-exit').addEventListener('click', () => {
+  if (latest?.locked) return;
+  clearLesson();
+  updateConfig({ mode:'timer' });
+});
+try {
+  const draft = validLesson(JSON.parse(localStorage.getItem(lessonDraftKey)));
+  if (draft) draft.forEach((step,index) => {
+    document.querySelector('[data-lesson-name="'+index+'"]').value = step.name;
+    document.querySelector('[data-lesson-min="'+index+'"]').value = step.seconds/60;
+  });
+} catch { /* Optional lesson draft must not block the timer. */ }
+byId('lesson-form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (latest?.locked || lesson || config.mode !== 'timer') return;
+  const steps = all('[data-lesson-name]').map((input,index) => ({
+    name:input.value.trim(), minutes:document.querySelector('[data-lesson-min="'+index+'"]').value
+  })).filter(step => step.name || step.minutes !== '').map(step => ({name:step.name,seconds:step.minutes === '' ? 0 : Number(step.minutes)*60}));
+  const validated = validLesson(steps);
+  if (!validated) {
+    setText(byId('lesson-note'),'2〜6活動の名前と1〜120分の時間を入力してください。');
+    return;
+  }
+  try { localStorage.setItem(lessonDraftKey, JSON.stringify(validated)); }
+  catch { storageNotice = '自分の授業の流れを保存できません。今回はそのまま使えます。'; }
+  setText(byId('lesson-note'),'');
+  activateLesson('自分の授業',validated);
+});
+byId('activity-names').addEventListener('change', event => {
+  if (!latest?.locked) updateConfig({ activityNames:event.target.value.split(/\r?\n/) });
+});
 byId('custom-time').addEventListener('click', () => {
   customOpen = !customOpen;
   syncForm();
@@ -283,7 +374,7 @@ function syncFullscreen() {
   const full = fullscreenElement() === stage || stage.classList.contains('full-view');
   const button = byId('fullscreen');
   button.querySelector('use').setAttribute('href', full ? '#i-collapse' : '#i-expand');
-  setText(button.querySelector('span'), full ? '全画面解除' : '全画面');
+  setText(button.querySelector('span'), full ? '全画面解除' : '大きく表示');
   pressed(button, full);
 }
 async function exitFull() {
@@ -317,6 +408,7 @@ byId('change-time').addEventListener('click', async () => {
 });
 byId('go-home').addEventListener('click', async () => {
   await exitFull();
+  clearLesson();
   engine.reset(); customOpen = false;
   updateConfig({ mode:'timer' });
   window.scrollTo(0, 0);

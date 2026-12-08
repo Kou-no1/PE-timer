@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { lessonPlans, validLesson, cleanNames, intervalActivity } from '../js/activities.js';
+assert.ok(Object.values(lessonPlans).every(p=>validLesson(p.steps)!==null));
+assert.deepEqual(Object.values(lessonPlans).map(p=>p.steps.reduce((a,b)=>a+b.seconds,0)),[2700,1200,600]);
+assert.equal(validLesson([{name:'A',seconds:0},{name:'B',seconds:60}]),null);
+assert.equal(validLesson([{name:'A',seconds:60},{name:'B',seconds:61}])[1].seconds,61);
+assert.equal(validLesson([{name:'',seconds:60},{name:'B',seconds:60}]),null);
+assert.equal(validLesson([{name:'A',seconds:60}]),null);
+assert.deepEqual(cleanNames([' A ',null,'',123]),['A','','','']);
+assert.equal(cleanNames(Array(100).fill('x')).length,99);
+assert.equal(intervalActivity(['A','B'],1,2,'rest').next,'B');
+assert.equal(intervalActivity(['A','B'],2,2,'work').next,'');
+assert.equal(intervalActivity([],1,3,'prep').next,'活動 1');
+assert.equal(intervalActivity(['A'],1,2,'change').next,'活動 2');
+console.log('12 activity-model assertions passed');

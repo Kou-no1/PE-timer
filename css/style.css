@@ -297,3 +297,39 @@ summary {cursor:pointer; font-size:.9rem; padding:12px 0}
   :is(:fullscreen,.full-view) .action {min-height:48px}
   :is(:fullscreen,.full-view) .primary {width:auto; min-height:48px}
 }
+
+/* Optional extensions: keep the ordinary clock and start button unchanged. */
+.optional-tools {margin-top:14px; border-top:1px solid var(--line); padding-top:4px}
+.optional-tools > summary {min-height:48px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; cursor:pointer}
+.optional-tools > summary::before {content:"＋"; color:var(--accent); font-size:1.15rem; font-weight:700}
+.optional-tools[open] > summary::before {content:"−"}
+.optional-tools > summary span {color:var(--muted); font-size:.74rem; font-weight:400; margin-left:auto}
+.lesson-options {display:grid; gap:8px}
+.lesson-options button {text-align:left; min-height:56px; padding:10px; border:1px solid var(--line); border-radius:9px; background:var(--surface)}
+.lesson-options button:hover:not(:disabled) {border-color:var(--accent)}
+.lesson-options button:active:not(:disabled) {transform:translateY(1px)}
+.lesson-options strong,.lesson-options small {display:block; line-height:1.45}
+.lesson-options small {font-weight:400; color:var(--muted); font-size:.8rem}
+.custom-lesson summary {min-height:48px; display:list-item}
+.lesson-edit {display:grid; gap:8px}
+.lesson-row {display:grid; grid-template-columns:auto minmax(0,1fr) minmax(66px,5.4rem); gap:8px; align-items:center}
+.lesson-row > span {color:var(--muted); font-variant-numeric:tabular-nums}
+.lesson-row input {min-width:0; width:100%; min-height:48px!important}
+.lesson-row label {display:flex; gap:4px; align-items:center; font-size:.8rem}
+.lesson-row label input {width:100%; min-width:0; padding:5px}
+.lesson-apply {margin-top:12px; width:100%; border-color:var(--accent)}
+.interval-names {grid-column:1/-1}
+#activity-names {display:block; resize:vertical; font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:8px; width:100%; min-height:96px; margin-top:8px; padding:10px}
+#activity-names:focus-visible {outline:3px solid var(--accent); outline-offset:3px}
+.activity-readout {display:grid; gap:4px; margin:9px auto 0; max-width:100%; overflow-wrap:anywhere}
+.activity-index,.activity-next {color:var(--muted); font-size:clamp(.8rem,1.5vw,1rem); line-height:1.45}
+#activity-current {color:var(--ink); font-size:clamp(1.1rem,3vw,1.8rem); line-height:1.25}
+:is(:fullscreen,.full-view) #activity-current {font-size:clamp(1.4rem,5vw,3rem)}
+:is(:fullscreen,.full-view) .activity-index,:is(:fullscreen,.full-view) .activity-next {font-size:clamp(.85rem,2vw,1.5rem)}
+:is(:fullscreen,.full-view) .clock-panel {max-width:none}
+@media(max-height:460px) and (orientation:landscape) {
+  :is(:fullscreen,.full-view):has(.activity-readout:not([hidden])) .clock {font-size:min(25vw,36vh)}
+  :is(:fullscreen,.full-view) #activity-current {font-size:clamp(1.1rem,4vh,1.6rem)}
+  :is(:fullscreen,.full-view) .activity-index,:is(:fullscreen,.full-view) .activity-next {font-size:.8rem}
+  :is(:fullscreen,.full-view) .activity-readout {gap:2px;margin-top:4px}
+}

@@ -66,12 +66,17 @@
     <section class="clock-panel" id="stage" aria-label="時計">
       <div class="clock-top">
         <span id="state-label" class="state-tag" role="status">待機中</span>
-        <button id="fullscreen" class="panel-tool"><svg class="icon"><use href="#i-expand"/></svg><span>全画面</span></button>
+        <button id="fullscreen" class="panel-tool"><svg class="icon"><use href="#i-expand"/></svg><span>大きく表示</span></button>
       </div>
       <div class="clock-face">
         <div id="clock-caption" class="clock-caption"><svg class="icon"><use href="#i-down"/></svg><span>カウントダウン</span></div>
         <div id="clock" class="clock" role="timer" aria-live="off" aria-label="3分0秒"><span id="clock-min">03</span><span class="colon" aria-hidden="true"></span><span id="clock-sec">00</span></div>
         <div id="interval-readout" class="interval-readout" hidden></div>
+        <div id="activity-readout" class="activity-readout" hidden>
+          <span id="activity-index" class="activity-index"></span>
+          <strong id="activity-current"></strong>
+          <span id="activity-next" class="activity-next"></span>
+        </div>
       </div>
       <div id="quick-timer" class="quick-timer">
         <span class="quick-label">時間走の定番</span>
@@ -86,12 +91,14 @@
         <button class="action primary" id="start"><svg class="icon"><use href="#i-play"/></svg><span id="start-label">3分の計時を始める</span></button>
         <button class="action primary" id="pause" hidden><svg class="icon"><use href="#i-pause"/></svg>一時停止</button>
         <button class="action primary" id="resume" hidden><svg class="icon"><use href="#i-play"/></svg>再開</button>
+        <button class="action primary" id="lesson-next" hidden><svg class="icon"><use href="#i-play"/></svg><span id="lesson-next-label">次の活動を始める</span></button>
         <button class="action primary" id="repeat" hidden><svg class="icon"><use href="#i-reset"/></svg>同じ設定でもう一度</button>
         <button class="action secondary" id="lap" hidden><svg class="icon"><use href="#i-flag"/></svg>ラップ</button>
         <button class="action secondary" id="stop" hidden><svg class="icon"><use href="#i-stop"/></svg>計測を終了</button>
         <button class="action secondary" id="reset" disabled><svg class="icon"><use href="#i-reset"/></svg>リセット</button>
         <button class="action secondary" id="change-time" hidden>時間を変更</button>
         <button class="action secondary" id="go-home" hidden>ホームに戻る</button>
+        <button class="action secondary" id="lesson-exit" hidden>通常タイマーに戻る</button>
       </div>
       <p id="session-note" class="session-note" role="status" hidden></p>
       <p id="wake-state" class="wake-state" hidden></p>
@@ -112,6 +119,29 @@
             <button class="small-btn" type="submit">適用</button>
           </form>
         </div>
+        <details id="lesson-tools" class="optional-tools">
+          <summary><strong>授業の流れで計る</strong><span>必要なときだけ使う</span></summary>
+          <p class="muted">活動が終わったら、先生が「次の活動を始める」を押します。自動では始まりません。</p>
+          <div class="lesson-options">
+            <button type="button" data-lesson="lesson45"><strong>45分の体育</strong><small>準備 → 説明 → 主運動 → 整理</small></button>
+            <button type="button" data-lesson="rope20"><strong>20分のなわとび</strong><small>短縄・休憩・長縄</small></button>
+            <button type="button" data-lesson="short10"><strong>10分の短時間活動</strong><small>準備 → 活動 → 振り返り</small></button>
+          </div>
+          <details class="custom-lesson">
+            <summary>自分の授業の流れを作る</summary>
+            <p class="muted">活動名と分数を入力します。使わない行は両方空欄にしてください（2〜6活動）。</p>
+            <form id="lesson-form">
+              <div class="lesson-edit"><div class="lesson-row"><span>1</span><input type="text" data-lesson-name="0" maxlength="24" aria-label="活動1の名前" placeholder="活動名"><label><input type="number" data-lesson-min="0" min="1" max="120" step="1" inputmode="numeric" aria-label="活動1の時間（分）">分</label></div>
+<div class="lesson-row"><span>2</span><input type="text" data-lesson-name="1" maxlength="24" aria-label="活動2の名前" placeholder="活動名"><label><input type="number" data-lesson-min="1" min="1" max="120" step="1" inputmode="numeric" aria-label="活動2の時間（分）">分</label></div>
+<div class="lesson-row"><span>3</span><input type="text" data-lesson-name="2" maxlength="24" aria-label="活動3の名前" placeholder="活動名"><label><input type="number" data-lesson-min="2" min="1" max="120" step="1" inputmode="numeric" aria-label="活動3の時間（分）">分</label></div>
+<div class="lesson-row"><span>4</span><input type="text" data-lesson-name="3" maxlength="24" aria-label="活動4の名前" placeholder="活動名"><label><input type="number" data-lesson-min="3" min="1" max="120" step="1" inputmode="numeric" aria-label="活動4の時間（分）">分</label></div>
+<div class="lesson-row"><span>5</span><input type="text" data-lesson-name="4" maxlength="24" aria-label="活動5の名前" placeholder="活動名"><label><input type="number" data-lesson-min="4" min="1" max="120" step="1" inputmode="numeric" aria-label="活動5の時間（分）">分</label></div>
+<div class="lesson-row"><span>6</span><input type="text" data-lesson-name="5" maxlength="24" aria-label="活動6の名前" placeholder="活動名"><label><input type="number" data-lesson-min="5" min="1" max="120" step="1" inputmode="numeric" aria-label="活動6の時間（分）">分</label></div></div>
+              <button class="small-btn lesson-apply" type="submit">この流れを使う</button>
+              <p id="lesson-note" class="muted" role="status"></p>
+            </form>
+          </details>
+        </details>
         <div id="interval-setup" class="interval-setup" hidden>
           <div class="interval-templates" aria-label="インターバルの設定例">
             <p class="setup-hint">設定例を選ぶ（時間は自由に変更できます）</p>
@@ -125,6 +155,11 @@
           <label class="number-field">開始前の準備<span><input id="prep-sec" type="number" min="0" max="59999" required inputmode="numeric">秒</span></label>
           <div class="choice-field interval-kind"><span id="rest-kind-label">セット間の表示</span><div class="choice-grid" role="group" aria-labelledby="rest-kind-label"><button type="button" data-choice="restKind" data-value="rest" aria-pressed="true">休憩中</button><button type="button" data-choice="restKind" data-value="change" aria-pressed="false">交代中</button></div></div>
           <p id="interval-total" class="interval-total" role="status"></p>
+          <details class="optional-tools interval-names">
+            <summary><strong>種目名を表示する</strong><span>任意</span></summary>
+            <label for="activity-names" class="muted">1セットにつき1行。空欄のセットには活動番号が表示されます。</label>
+            <textarea id="activity-names" rows="4" maxlength="2475" placeholder="例：もも上げ&#10;ジャンプ&#10;なわとび"></textarea>
+          </details>
         </div>
         <div id="lap-panel" hidden><p id="lap-empty" class="muted">計時中に「ラップ」を押すと記録できます。</p><ol id="lap-list"></ol><button type="button" id="lap-export" class="small-btn lap-export" hidden>ラップ記録をCSV保存</button></div>
       </section>

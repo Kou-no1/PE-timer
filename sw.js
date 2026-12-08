@@ -1,5 +1,5 @@
 // Release manifest: exact SHA-256 file digests (normalized text line endings).
-self.PE_RELEASE = "f9eadc36577c143c90";
+self.PE_RELEASE = "dc44ccabdfdf38e933";
 self.PE_FILES = {
   "assets/audio/afterEnd.wav": "d706f0bdc6a70ffbd20a34c44a6c08331125a86c7ea4482d476591f857df1a3b",
   "assets/audio/catalog.json": "a81adf5c527f0dc53df754fdd0ddd1ee11e0bad9d1c91c4607a71c7e35ddfaa6",
@@ -19,14 +19,15 @@ self.PE_FILES = {
   "assets/icons/icon-180.png": "179f9f1db0d4bbd691c65daba855352c4cc135342f34765b00d3ddb8c98ad0c8",
   "assets/icons/icon-192.png": "8babb60c8a2cd72b53ecd966beb4da5c3dc82d9d6609c3c7b59520b498ae3764",
   "assets/icons/icon-512.png": "f8617d400e1b7b19a2cb6e4d462d17d1d62e255e0cadda2f61721d036d3109ea",
-  "css/style.css": "caf3ca8eed92cee3537c2fbd49715325b5a12e6a2f37cd6c2504817a098568f2",
-  "index.html": "a46391514f4fa30020254cbccbab7259ce962347a6d7f5846c29b1b7308db707",
-  "js/app.js": "e05f61672d271204699a43a7548e78d59486f9ce0df2ad476d0c1dc8ac48daa2",
+  "css/style.css": "49d82a126f11c43c4b121fc67f9e311dceb8cc2adb8ce04099da66e48791d309",
+  "index.html": "c70d0ceb853ee4ca517f7ffe4f44d45000050e5670f9d14d5a24dcdb25d386fb",
+  "js/app.js": "7611595304236620f7dd9dba98bc9ebca3c55c4f71710ee5bedb490b9de0c59e",
   "js/audio-engine.js": "f9411b5dcc1124930b95fec9227f44699fc4f9155d1208b8114f0712b5d960e9",
   "js/engine.js": "63fefa8a5c896ac808b98d3bb1db5cbc347505bcc3231fe415ddcf5e320bb3b4",
   "js/offline.js": "c374a15ec4afda486999f60f5f1a46c65d1839e104ab8770d2a882a7ff7c4568",
-  "js/storage.js": "805d4faa2b6366a41d873840478d05863ee13344a5502cdb9d63fe3c64af409e",
+  "js/storage.js": "d8e88d7628bbf5637659137a30269fcc9d6037132f04c785055e848e18d38be8",
   "js/worker.js": "ff7d33805393cab53f7402efa44d525f9996229ea3ce84fd44ec521a2a334c24",
-  "manifest.webmanifest": "ebb8a568df0f9094762c24dc73e32f89337a41a7d46d39c585c846532a268704"
+  "manifest.webmanifest": "ebb8a568df0f9094762c24dc73e32f89337a41a7d46d39c585c846532a268704",
+  "js/activities.js": "0f437866b2945168a19c65172b545019ddb1c09f6d0b9ceb48719f128f4b53c1"
 };
 importScripts("./js/worker.js");
